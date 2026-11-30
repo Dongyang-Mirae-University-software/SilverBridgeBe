@@ -156,7 +156,13 @@ stub 재생(라우터 0회)으로 시험지 판정 차이 확인. 정규식 폭 
 - 시험지 판정 재생(라우터 0회): stub 라우터 결과와 라우터 실패(키워드) 경로에서 `_force_emergency` 판정·`emergency_signals`·`overdose_told`를 옛/새 비교 - 18개 파일 1,716턴(고유 672문장) **차이 0**. MedGemma 답 재생은 이 장비에 모델이 없어 하지 않았다.
 - 정규식: 4만 자 입력 최대 약 80ms, 폭 제한 유지.
 
-### gosky 배포 - 보류
+### gosky 배포 - 보류했다가 11:17 반영
+
+- **반영 (11-30 11:17)**: 부모 세션이 복구를 확인했다(디스크가 `/dev/sdb1`로 다시 연결돼 `/mnt/sdb1`에 마운트, 11:07 이후 커널 오류 0, docker 11:06:54부터 active). 아래 절차대로 반영했다.
+  - 측정 잠금 없음. 롤백 태그 `sb-ai-rollback:20261130-overdose-emergency-v2`(`b66e43b`, #366 이미지)를 만들고 `bdc9c24`를 받아 AI만 다시 빌드했다.
+  - 결과: `/health` 200(약 15초), 기동 로그 정상(ERROR 2줄은 transformers 설명 경고), 5xx·Traceback 0, BE `AiLiveStreamSubscriber` 11:18:25 재연결(5회차), 빌드 중 커널 I/O 오류 0.
+  - 이전 롤백 태그 `20261128-overdose-emergency`는 `docker rmi`로 지웠다. 롤백 태그는 1개, dangling 0B. `df -h /` 전후 83%.
+- 아래는 보류 당시 기록이다.
 
 - 11-30 09:54부터 gosky Docker 데이터 디스크(`/dev/sda1`, `/mnt/sdb1`에 NTFS로 마운트)에서 커널 `Buffer I/O error`가 나고 dockerd가 재시작 한도를 넘겨 `failed`다. 떠 있던 컨테이너는 계속 돌고 AI `/health` 200, AI는 **`7788c9a`(#366)** 그대로다. docker 명령이 안 되어 빌드·배포·일회용 테스트 컨테이너가 불가능하다. 디스크·docker는 건드리지 않았다(재시작·마운트·fsck 금지, 서버 관리자 통보 여부는 사용자 결정).
 - **복구 뒤 배포 절차** (AI 재시작은 11-30 사용자 승인 범위):
