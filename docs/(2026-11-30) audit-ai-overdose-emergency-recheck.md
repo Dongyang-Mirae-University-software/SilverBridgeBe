@@ -4,7 +4,7 @@
 - 방식: 읽기 전용(코드 수정·배포·재시작 없음, Anthropic 키·실제 챗 전송 없음). 함수 실측은 `git archive` 사본을 로컬 python3로, 답 경로·진료과 경로·전체 pytest·변이는 gosky 운영 이미지 일회용 컨테이너(`--network none`, API 키 빈 값)로 봤다.
 - **종합 판정: FAIL** - 11-29 표 문장(R-1~R-7·A-1·M-1)은 전부 고쳐졌고 운영 이미지 pytest도 기준과 같다. 그러나 새 규칙의 경계에서 H-1 증상(경고 박스 없음·119 문장 삭제)이 다시 난다. 특히 평소 복용 제외(M-1 조치)가 #366에서 잡던 "저녁 약 20알"·"실수로 세 봉지"·"일주일치를 한 번에"를 응급에서 빼는 **회귀**를 만들었다(N-2).
 - 이슈: 🔴 5 · 🟠 1 · 🟡 3 · 🟢 1
-- **조치 (2026-12-01)**: AI #369(`0ecb67b`) 머지 - N-1·N-1'·N-2·N-3·N-4·N-5·Y-1(결정 2)·T-1·G-1 수정. **gosky 배포는 대기**(아래 "조치 결과").
+- **조치 (2026-12-01)**: AI #369(`0ecb67b`) 머지 - N-1·N-1'·N-2·N-3·N-4·N-5·Y-1(결정 2)·T-1·G-1 수정. **gosky 반영 12-01 00:48 KST**(아래 "조치 결과").
 
 ## 조치 결과 (2026-12-01, AI #369)
 
@@ -28,7 +28,12 @@
   - 시험지 판정 재생(`tests/eval` 18파일, 사용자 턴 1,571·고유 673 - Y-2의 "1,716턴(고유 672)"과 거의 같은 범위) 옛(`6d6e590`) ↔ 새 `emergency_signals`·`fallback_emergency_signals`·`overdose_told` **차이 0**.
   - 재점검 놓침·경계 63문장 함수 실측 어긋남 0.
 - 남은 한계: 약 낱말 없는 문장("항상 반알인데 오늘은 6알")·오타·"한 웅큼"은 그대로(결정 2·범위 밖). "가슴이 **너무** 아프고"는 흉통 행동 줄(`chest_stroke`)이 붙지 않는다(경고 박스·119는 있음) - 과다 복용 밖, 후속.
-- **배포: 대기** - gosky 롤백 태그·재빌드 명령이 이 세션의 자동 권한 검사에서 거부돼 실행하지 않았다. gosky AI는 아직 `bdc9c24`, 롤백 태그는 `sb-ai-rollback:20261130-overdose-emergency-v2` 1개 그대로. 배포 전 확인: 측정 잠금 없음, 커널 I/O 오류는 `sda1` 1,242건이 모두 11-30 11:07 이전(그 뒤 새 오류 없음, `sda`는 `lsblk`에 보이지 않음).
+- **배포 (2026-12-01, gosky AI만)**: 수정 세션의 배포 명령은 자동 권한 검사에서 거부돼, 상위 세션(최종 전체 점검)이 사용자의 "배포까지" 승인으로 실행했다.
+  - 사전: `/tmp/ai-measure.lock` 없음, docker active, 최근 6시간 커널 I/O 오류 0(`sda1` 1,242건은 모두 11-30 11:07 이전, `sda`는 `lsblk`에 보이지 않음 - 별도 확인 거리), `df -h /` 83%.
+  - 롤백 태그 `sb-ai-rollback:20261201-overdose-boundary`(배포 전 이미지 `06923fa8c987` = `bdc9c24`) → `git pull origin main`(`0ecb67b`, #368 말벗 검수 함께 반영) → `docker compose up -d --build ai-server`.
+  - 결과: 새 컨테이너 00:48 KST(이미지 `8cbbd7997d52`), `/health` 200, `Application startup complete`, ERROR 2줄은 transformers Exaone docstring 경고(기존과 같음), Traceback·5xx 0, 배포 중 커널 I/O 오류 0. BE `dmu-dev-api` `AiLiveStreamSubscriber` 00:49:23 재연결(4회차).
+  - 정리: 이전 롤백 태그 `20261130-overdose-emergency-v2` `docker rmi`, dangling prune 0B, 롤백 태그 1개, `df -h /` 전후 83%.
+  - 챗봇 실제 전송으로는 확인하지 않았다(유료 키 사용 금지 - 판정은 pytest·함수 실측으로만).
 
 ## PHASE -1. 환경
 
