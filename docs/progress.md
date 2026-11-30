@@ -4,6 +4,12 @@
 
 ---
 
+### [2026-12-01] 전체 점검 D(11-28) 후속 - BE 테스트·문서 묶음 (M-9·M-11·문서 낡음, 동작 변경 없음)
+- M-9: #528 알림 type 필터의 교집합(묶음 안의 종류 → 그 종류 하나) 서비스 테스트 + `UserNotificationControllerHttpTest`(모르는 type → 400 `INVALID_INPUT`, 서비스 미호출).
+- M-11(A안, 사용자 승인): `LogRawExceptionGuardTest`에 예외 객체 로그 허용 목록 18곳(파일 → 사유)과 전 소스 양방향 대조. 점검 문서의 12곳 외 5곳(영구 삭제 재시도 2·발송 루프 3)을 더 찾아 포함. 운영 코드 무변경.
+- 문서 낡음 BE 7행: yaml 종료 예산 91초·스케줄러 15종, `CompanionMoodDays` Javadoc, policy-notification·auth·connection·companion.
+- 변이 3종(교집합 → 묶음 전체, 잘못된 type 무시, 허용 목록 밖 위치) 모두 잡힘. 상세 `docs/(2026-12-01) fix-audit-d-tests-docs.md`.
+
 ### [2026-12-01] H-1 재점검 조치 - 과다 복용 응급 경계 보강 (AI #369 `0ecb67b`, gosky 반영 12-01 00:48)
 - `chat_keywords.py`만: "개"는 위험 약·이름 있는 약 목록 전부 + 사이 부사, 평소 복용 제외는 실수·일주일치·10알·3봉지/3포 이상이면 안 함(결정 1 - "한약 3포"는 이제 응급), 습관 제외는 대비 말·다른 수량이 없을 때만, 용법 창 "인데·는데·지만" 끊기 + "처방"도 약 낱말, 인슐린 주사 뒤 실수, 마약성 진통제 4종(위험 약 아님, 결정 2), "N알씩"은 그대로(결정 3).
 - 운영 이미지 pytest 5802 passed·2 failed(clip_encoder 환경, 예약 라벨 테스트가 12-01 날짜 고정 - 무관·후속), 변이 16/16, 시험지 1,571턴 판정 차이 0. gosky 배포는 상위 세션이 실행(/health 200, BE AI 수신 재연결, 롤백 태그 `20261201-overdose-boundary` 1개) - 상세 `(2026-11-30) audit-ai-overdose-emergency-recheck.md` "조치 결과".
