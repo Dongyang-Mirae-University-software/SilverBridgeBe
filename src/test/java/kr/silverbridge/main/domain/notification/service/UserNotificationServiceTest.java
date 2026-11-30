@@ -105,6 +105,21 @@ class UserNotificationServiceTest {
     }
 
     @Test
+    @DisplayName("목록: 묶음과 종류를 함께 주고 그 묶음에 있는 종류면 교집합(그 종류 하나)만 넘긴다 - 묶음 전체로 넓히지 않는다 (2026-12-01 점검 M-9)")
+    void 목록_묶음과_종류_교집합() {
+        given(repository.searchForRecipient(eq(GUARDIAN_ID), any(), anyBoolean(), anyCollection(), any(Pageable.class)))
+                .willReturn(new PageImpl<>(List.of()));
+
+        service.getMyNotifications(GUARDIAN_ID, UserNotificationCategory.MEDICATION, NotificationType.MEDICATION_MISSED, 0, 20);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<NotificationType>> types = ArgumentCaptor.forClass(Collection.class);
+        verify(repository).searchForRecipient(eq(GUARDIAN_ID), any(), eq(true), types.capture(), any(Pageable.class));
+        assertThat(UserNotificationCategory.MEDICATION.types()).contains(NotificationType.MEDICATION_MISSED).hasSizeGreaterThan(1);
+        assertThat(types.getValue()).containsExactly(NotificationType.MEDICATION_MISSED);
+    }
+
+    @Test
     @DisplayName("목록: 묶음과 종류를 함께 주면 둘 다 맞아야 한다 - 그 묶음에 없는 종류면 조회 없이 빈 목록")
     void 목록_묶음과_종류_불일치() {
         PageResponse<UserNotificationItem> page =
