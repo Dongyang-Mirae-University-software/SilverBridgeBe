@@ -78,7 +78,7 @@ public final class CompanionGuardianDtos {
     public record Turn(
             @Schema(example = "1") int turnNo,
             @Schema(description = "턴 기분 JOY·CALM·WORRY·DEPRESSED. 판단할 수 없으면 null") String mood,
-            @Schema(description = "이 대답 뒤에 말벗이 한 말. 동의 없음·만료면 null") String botText,
+            @Schema(description = "이 대답 뒤에 AI가 한 말. 동의 없음·만료면 null") String botText,
             @Schema(description = "어르신 대답(음성이면 받아 적은 글). 동의 없음·만료·받아 적지 못함이면 null") String answerText) {
     }
 }

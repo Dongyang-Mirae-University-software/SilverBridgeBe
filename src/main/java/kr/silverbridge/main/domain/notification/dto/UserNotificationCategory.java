@@ -19,10 +19,10 @@ import java.util.stream.Collectors;
  */
 @Schema(description = """
         알림 묶음 (생략 시 전체)
-        - URGENT: SOS · 이상감지 발생(보호자·본인) · 안부 말벗 위험 신호
+        - URGENT: SOS · 이상감지 발생(보호자·본인) · AI 기분 체크 위험 신호
         - MEDICATION: 복약 시각 · 미복용 요약 · 복약 일정 중지
         - CONNECTION: 연결 요청 · 수락 · 거절 · 해제 · 관리자 연결
-        - OTHER: 이상감지 판정 요청 · 판정 재확인 · 카메라 연결 확인 · 문의 답변 · 안부 말벗 안내·기분 변화""")
+        - OTHER: 이상감지 판정 요청 · 판정 재확인 · 카메라 연결 확인 · 문의 답변 · AI 기분 체크 안내·기분 변화""")
 public enum UserNotificationCategory {
 
     URGENT,

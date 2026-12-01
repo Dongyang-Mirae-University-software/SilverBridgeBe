@@ -99,7 +99,7 @@ public class CompanionRiskPatternListener {
             return; // 최근 windowDays일 안에 이미 보냈다
         }
         String wardName = userRepository.findById(wardId).map(User::getName).orElse(FALLBACK_WARD_NAME);
-        String title = "안부 말벗 확인 필요";
+        String title = "AI 기분 체크 확인 필요";
         String body = ElderName.honorific(wardName) + "과의 최근 며칠 안부 대화에서 걱정되는 말이 여러 번 있었어요. 안부를 확인해 주세요.";
         String smsText = "[CareAI] " + body;
         int sent = 0;

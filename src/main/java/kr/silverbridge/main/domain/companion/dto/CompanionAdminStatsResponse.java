@@ -9,7 +9,7 @@ import java.util.List;
  * 관리자 "AI 통계 > AI 안부 말벗·정서 분석" 탭과 대시보드 카드(2026-11-04, PR-B, 노션 카드 "AI 통계 집계 API").
  * 숫자·기분 코드·어르신 이름만 담는다 - 대답 원문·한 줄 요약은 없다. 모르는 값은 0이 아니라 null이다.
  */
-@Schema(description = "안부 말벗 오늘 집계 (KST)")
+@Schema(description = "AI 기분 체크 오늘 집계 (KST)")
 public record CompanionAdminStatsResponse(
         @Schema(description = "KST 날짜", example = "2026-11-04") String date,
         @Schema(description = "오늘 보낸 안부 질문 안내 수", example = "170") int askedCount,

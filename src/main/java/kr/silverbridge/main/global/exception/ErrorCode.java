@@ -199,9 +199,9 @@ public enum ErrorCode {
     CHAT_STT_AUDIO_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "음성은 30초, 10MB까지 보낼 수 있어요."),
 
     // 안부 말벗 (2026-11-04). AI 오류 문구는 그대로 내리지 않고 고정 문구만 쓴다
-    COMPANION_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "안부 말벗을 지금 사용할 수 없습니다."),
-    COMPANION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "안부 말벗 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."),
-    COMPANION_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "안부 말벗 응답이 너무 오래 걸립니다. 잠시 후 다시 시도해주세요."),
+    COMPANION_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "AI 기분 체크를 지금 사용할 수 없습니다."),
+    COMPANION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AI 기분 체크 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."),
+    COMPANION_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "AI 기분 체크 응답이 너무 오래 걸립니다. 잠시 후 다시 시도해주세요."),
     COMPANION_BUSY(HttpStatus.SERVICE_UNAVAILABLE, "지금 대화하시는 분이 많습니다. 잠시 후 다시 시도해주세요."),
     COMPANION_TURN_IN_PROGRESS(HttpStatus.CONFLICT, "앞의 대답을 듣고 있어요. 잠시만 기다려주세요."),
     COMPANION_NOT_IN_WINDOW(HttpStatus.CONFLICT, "지금은 안부 대화 시간이 아닙니다."),
@@ -228,9 +228,9 @@ public enum ErrorCode {
     COMPANION_STT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 음성을 알아듣지 못해요. 글로 대답해주세요."),
     // 말벗 목소리 중계(2026-11-13) - 404·503 모두 기기가 직접 읽어 주는 것으로 대신한다
     COMPANION_AUDIO_INDEX_INVALID(HttpStatus.BAD_REQUEST, "목소리 번호가 올바르지 않습니다."),
-    COMPANION_AUDIO_NOT_FOUND(HttpStatus.NOT_FOUND, "말벗 목소리를 찾을 수 없습니다."),
-    COMPANION_AUDIO_NOT_READY(HttpStatus.SERVICE_UNAVAILABLE, "말벗 목소리를 아직 준비하지 못했습니다."),
-    COMPANION_AUDIO_BAD_UPSTREAM(HttpStatus.BAD_GATEWAY, "말벗 목소리를 받지 못했습니다."),
+    COMPANION_AUDIO_NOT_FOUND(HttpStatus.NOT_FOUND, "AI 목소리를 찾을 수 없습니다."),
+    COMPANION_AUDIO_NOT_READY(HttpStatus.SERVICE_UNAVAILABLE, "AI 목소리를 아직 준비하지 못했습니다."),
+    COMPANION_AUDIO_BAD_UPSTREAM(HttpStatus.BAD_GATEWAY, "AI 목소리를 받지 못했습니다."),
 
     // ========== 보호자 게임 기록 중계 (2026-11-19) ==========
     GAME_NOT_AUTHORIZED(HttpStatus.FORBIDDEN, "연결된 어르신의 게임 기록만 볼 수 있습니다."),

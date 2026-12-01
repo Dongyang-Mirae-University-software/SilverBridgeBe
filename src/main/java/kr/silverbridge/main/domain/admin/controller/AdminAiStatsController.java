@@ -73,9 +73,9 @@ public class AdminAiStatsController {
         return ApiResponse.ok(adminAiChatStatsService.getChatStats(adminId, from, to));
     }
 
-    @Operation(summary = "AI 안부 말벗·정서 분석 오늘 집계",
+    @Operation(summary = "AI 기분 체크 오늘 집계",
             description = """
-                    오늘(KST) 안부 말벗 숫자를 돌려줍니다. "AI 통계 > AI 안부 말벗·정서 분석" 탭과 대시보드 카드가 같이 씁니다.
+                    오늘(KST) AI 기분 체크 숫자를 돌려줍니다. "AI 통계 > AI 기분 체크" 탭과 대시보드 카드가 같이 씁니다.
                     BE에 저장된 대화 결과로 계산합니다(AI를 부르지 않음). 대답 원문·한 줄 요약은 없습니다.
 
                     [값 읽는 법]

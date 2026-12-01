@@ -49,7 +49,7 @@ public class CompanionRiskNotificationListener {
             return;
         }
         String wardName = userRepository.findById(event.wardId()).map(User::getName).orElse(FALLBACK_WARD_NAME);
-        String title = "안부 말벗 확인 필요";
+        String title = "AI 기분 체크 확인 필요";
         String body = ElderName.honorific(wardName) + "과의 안부 대화에서 살펴볼 신호가 있었어요. 연락해 보세요.";
         String smsText = "[CareAI] " + body;
         int delivered = 0;

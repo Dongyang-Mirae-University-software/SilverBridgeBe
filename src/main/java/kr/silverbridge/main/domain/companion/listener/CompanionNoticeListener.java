@@ -117,7 +117,7 @@ public class CompanionNoticeListener {
                     + "일째 이어지고 있어요. 안부 전화를 드려 보세요.";
             try {
                 notificationDispatcher.dispatch(guardianId, event.wardId(), NotificationType.COMPANION_NOTICE,
-                        NotificationContent.of("안부 말벗 · 기분 변화", body,
+                        NotificationContent.of("AI 기분 체크 · 기분 변화", body,
                                 Map.of("type", "COMPANION_NOTICE", "wardId", event.wardId(),
                                         "days", String.valueOf(days))));
                 sent++;
