@@ -42,7 +42,7 @@ import java.util.List;
  * 응답에 말벗 응답 문장·받아 적은 글이 담겨 캐시하지 않는다(저장도 하지 않는다).
  */
 @Slf4j
-@Tag(name = "피보호자 - 안부 말벗")
+@Tag(name = "피보호자 - AI 기분 체크")
 @RestController
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('WARD')")
@@ -52,7 +52,7 @@ public class WardCompanionController {
     private static final String COMMON_ERRORS = """
 
             [공통 오류 code]
-            COMPANION_DISABLED(503, 말벗 꺼짐) / TOO_MANY_REQUESTS(429, 분 20·시간 200회) /
+            COMPANION_DISABLED(503, AI 기분 체크 꺼짐) / TOO_MANY_REQUESTS(429, 분 20·시간 200회) /
             COMPANION_BUSY(503, 서버 전체 동시 8건 초과) / COMPANION_UNAVAILABLE(503) / COMPANION_TIMEOUT(504, 90초 초과)
             """;
 
@@ -70,11 +70,11 @@ public class WardCompanionController {
     }
 
     private static final String CONSENT_DESC = """
-            안부 대화 내용(말벗이 한 말·어르신 대답, 음성이면 받아 적은 글)을 저장해 연결된 보호자에게 보여 줄지 정합니다.
+            안부 대화 내용(AI가 한 말·어르신 대답, 음성이면 받아 적은 글)을 저장해 연결된 보호자에게 보여 줄지 정합니다.
             - 기본은 동의 안 함입니다. 동의하지 않으면 대화 내용은 저장하지 않고, 보호자에게는 기분만 보입니다.
             - 동의한 뒤의 대화부터 저장합니다(지난 대화는 채우지 않음). 저장한 내용은 30일(retentionDays) 뒤 지웁니다.
             - 철회(consent=false)하면 이미 저장한 대화 내용을 바로 지웁니다. 기분 기록은 남습니다.
-            - 말벗이 꺼져 있어도 쓸 수 있습니다(철회는 언제나 가능해야 함).
+            - AI 기분 체크가 꺼져 있어도 쓸 수 있습니다(철회는 언제나 가능해야 함).
             근거: 개인정보 보호법 제23조(건강 등 민감정보 별도 동의)·제21조(보유기간이 지나면 파기).
             """;
 
@@ -133,7 +133,7 @@ public class WardCompanionController {
                 .body(ApiResponse.ok(companionService.openTest(wardId, request == null ? null : request.slot())));
     }
 
-    @Operation(summary = "[테스트 계정] 안부 말벗 안내 푸시 보내기",
+    @Operation(summary = "[테스트 계정] AI 기분 체크 안내 푸시 보내기",
             description = """
                     고른 시간대의 질문 안내(COMPANION_PROMPT)를 내 기기로 바로 보냅니다. 정각 안내와 같은 문구·채널(FCM)이고
                     data에 test=true가 더해집니다(slot 포함). 응답률 집계에는 잡히지 않습니다. 분당 3회·시간당 30회.
@@ -152,7 +152,7 @@ public class WardCompanionController {
 
     @Operation(summary = "글로 대답하기",
             description = """
-                    대답 글(1~500자)을 보내고 말벗 응답 문장을 받습니다. 대답·응답 문장은 대화 내용 저장에 동의한 경우에만 저장하고 30일 뒤 지웁니다.
+                    대답 글(1~500자)을 보내고 AI 응답 문장을 받습니다. 대답·응답 문장은 대화 내용 저장에 동의한 경우에만 저장하고 30일 뒤 지웁니다.
                     ended=true면 대화가 끝난 것이며 결과는 서버가 이미 저장했습니다. 처리에 최대 90초가 걸릴 수 있습니다.
 
                     [오류 code]
@@ -206,9 +206,9 @@ public class WardCompanionController {
                 .body(ApiResponse.ok(companionService.finish(wardId, sessionId)));
     }
 
-    @Operation(summary = "말벗 목소리 받기",
+    @Operation(summary = "AI 목소리 받기",
             description = """
-                    대화 열기·대답 응답의 audio.index로 말벗이 한 말의 소리를 받습니다(audio/mpeg·audio/wav·audio/ogg, 1MB 이하).
+                    대화 열기·대답 응답의 audio.index로 AI가 한 말의 소리를 받습니다(audio/mpeg·audio/wav·audio/ogg, 1MB 이하).
                     본인 대화만 받을 수 있고, 끝난 대화의 마지막 문장도 받을 수 있습니다. 소리는 서버에 저장하지 않습니다.
                     준비에 최대 5초 기다립니다. 404·503이면 기기가 문장을 직접 읽어 주세요.
 
@@ -216,7 +216,7 @@ public class WardCompanionController {
                     COMPANION_AUDIO_INDEX_INVALID(400, 0~50 정수 아님) / COMPANION_SESSION_NOT_FOUND(404) /
                     COMPANION_SESSION_NOT_OWNED(403) / COMPANION_AUDIO_NOT_FOUND(404) /
                     COMPANION_AUDIO_NOT_READY(503, 준비 안 됨·시간 초과·동시 8건 초과) /
-                    COMPANION_AUDIO_BAD_UPSTREAM(502, AI 응답 형식·크기 이상) / COMPANION_DISABLED(503, 말벗 꺼짐)
+                    COMPANION_AUDIO_BAD_UPSTREAM(502, AI 응답 형식·크기 이상) / COMPANION_DISABLED(503, AI 기분 체크 꺼짐)
                     """)
     @GetMapping("/sessions/{sessionId}/audio/{index}")
     public ResponseEntity<?> utteranceAudio(

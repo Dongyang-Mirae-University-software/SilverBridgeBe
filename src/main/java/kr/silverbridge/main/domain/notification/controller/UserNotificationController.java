@@ -50,7 +50,7 @@ public class UserNotificationController {
     @Operation(summary = "내 알림 목록", description = SCOPE + """
 
             [정렬] 최신순 (발송 시각 내림차순)
-            [category] URGENT(SOS·이상감지 발생·안부 말벗 위험 신호) / MEDICATION(복약 시각·미복용 요약·복약 일정 중지)
+            [category] URGENT(SOS·이상감지 발생·AI 기분 체크 위험 신호) / MEDICATION(복약 시각·미복용 요약·복약 일정 중지)
               / CONNECTION(연결 요청·수락·거절·해제·관리자 연결) / OTHER(이상감지 판정 요청·재확인·카메라 연결 확인·문의 답변·안부 말벗 안내·기분 변화)
             [type] 알림 종류 하나(항목의 type 값과 같은 이름, 예: WARD_SOS·MEDICATION_MISSED). 묶음과 함께 주면 둘 다 맞는 것만 - 그 묶음에 없는 종류면 빈 목록
             [항목] id, type, category, title, body, createdAt, read, wardId, wardName

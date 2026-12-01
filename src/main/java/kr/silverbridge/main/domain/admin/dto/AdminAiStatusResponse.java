@@ -32,9 +32,9 @@ public record AdminAiStatusResponse(
         Item chatbot,
 
         @Schema(description = """
-                AI 안부 말벗 - 말벗을 서빙하는 AI의 응답(말벗 키가 필요한 상태 조회로 확인, 연결 3초·전체 5초 제한).
+                AI 기분 체크 - 그 기능을 서빙하는 AI의 응답(AI 기분 체크 키가 필요한 상태 조회로 확인, 연결 3초·전체 5초 제한).
 
-                OK = 말벗 AI가 정상 응답하고 키를 받아들임, DISABLED = 운영자가 말벗을 꺼 둠(companion.enabled=false, AI는 부르지 않음),
+                OK = AI 서버가 정상 응답하고 키를 받아들임, DISABLED = 운영자가 AI 기분 체크를 꺼 둠(companion.enabled=false, AI는 부르지 않음),
                 null = 확인 불가(시간 초과·통신 오류·서버 오류·형식 이상·설정 없음).
                 **AI 프로세스 응답과 키 일치까지만** 확인합니다(대화의 음성 인식·언어 모델 성공은 보장하지 않음).
                 확인에 실패해도 "중단"으로 단정하지 않으므로 DISCONNECTED는 내려가지 않습니다.
