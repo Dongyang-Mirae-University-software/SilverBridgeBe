@@ -31,3 +31,20 @@
 - **A (로그로 볼 때)**: `docker logs silverbridge-ai-server` 에서 `[COMPANION-REPLY-TENSE] action=`·`[COMPANION-REPLY-VAGUE-REWRITE] ok=` 개수와 `POST /companion/dialogues/.*/reply` 수.
 - **B**: `companion_turn.bot_text`(동의한 피보호자만)에서 틀 질문 꼴(`이야기 조금 더 들려주시겠어요`·`에는/에서는/와는/과는 뭐 하실 거예요`·`실 건가요`·`어떠실 것 같으세요`) 개수와 판정. 원문은 문서에 옮기지 않는다.
 - **C**: `companion_session` 종료 이유별 비율과 대체 문장 비율, 켜기 전 같은 길이 기간과 비교.
+
+## 다시 본 결과 (12/01 15:43 KST) - 여전히 데이터 없음
+
+| 항목 | 결과 |
+|---|---|
+| gosky AI | 0ecb67b, 12/01 00:48 KST 기동, `.env` 스위치 키 0(코드 기본값 켬) |
+| 고쳐 쓰기 횟수 표 (11/20~12/01) | 11/27 한 줄(`followup_checked` 3·`vague_ok` 1 - 시험분)뿐 |
+| 쓰기 실패 | 상태 API `reviewWriteFailures` 0·`countWriteFailures` 0, 로그 0 |
+| AI 턴 응답 (기동 이후) | 0 |
+| BE `companion_session` (11/25 이후) | 0 |
+| BE `companion_turn` (11/28 이후) | 0 |
+| 검수 DB 파일 | `.db` 180KB, `-wal` 48KB, `-shm` 32KB (정상) |
+| gosky 디스크 | 83% |
+
+- 판정 보류: 실사용 말벗 대화가 아직 없다. 마지막 대화는 11/24 테스트 대화다.
+- 검수 DB 백업 `data/companion_review.db.bak-20261127-wal`은 12/04 이후 지워도 된다(아직 지나지 않음).
+- 다음: 실사용(또는 QA) 대화가 하루 수십 턴 이상 며칠 쌓인 뒤 같은 절차로 본다. 자료를 일부러 만들려면 테스트 피보호자 계정으로 FE에서 대화한다(`COMPANION_TEST_ALL_WARDS=true`라 아무 피보호자나 테스트 대화가 된다).
