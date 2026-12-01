@@ -7,6 +7,8 @@
 ### [2026-12-01] 안부 말벗 → "AI 기분 체크" 표기 통일 (BE 노출 문구만, 동작 변경 없음)
 - 사용자 결정: 사용자·관리자에게 보이는 이름을 보호자 Swagger 태그와 같은 "AI 기분 체크"로. Swagger 태그(`피보호자 - AI 기분 체크`)·설명, 푸시 제목 3종("AI 기분 체크 확인 필요"·"AI 기분 체크 · 기분 변화"), 관리자 알림 이력 종류 이름(`NotificationTypeLabel`), 오류 문구 6종, 동의 고지 "AI가 한 말". 말하는 쪽은 "AI"("AI 목소리").
 - 그대로: 코드·주석·로그·설정 키·enum·패키지·DB. FE·AI는 이 문자열을 비교하지 않음을 확인(FE 알림 종류 이름·`COMPANION_PROMPT` 제목은 FE 자체 문구 - FE 세션이 따로 바꿈).
+### [2026-11-30] AI 말벗 검수 DB 쓰기 실패를 상태 API에 (AI #368) - #365 점검 X-1·X-2·X-3 반영
+- 검수·고쳐 쓰기 횟수 쓰기 실패 수(기동 이후)를 `/companion/status`의 `reviewWriteFailures`·`countWriteFailures`로, 연속 10·100·1000번째 실패에 ERROR. WAL 백업 주의(AI 팀 문서), 비 sqlite 엔진 테스트. BE 상태 클라이언트 영향 없음. gosky는 다른 세션의 12/01 #369 배포(0ecb67b)에 함께 반영 - 새 필드 0 확인. 상세 `docs/(2026-11-27) audit-companion-review-db-wal.md` "조치" 절
 
 ### [2026-12-01] 전체 점검 D(11-28) 후속 - BE 테스트·문서 묶음 (M-9·M-11·문서 낡음, 동작 변경 없음)
 - M-9: #528 알림 type 필터의 교집합(묶음 안의 종류 → 그 종류 하나) 서비스 테스트 + `UserNotificationControllerHttpTest`(모르는 type → 400 `INVALID_INPUT`, 서비스 미호출).
