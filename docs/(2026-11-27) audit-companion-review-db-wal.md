@@ -63,3 +63,15 @@ fix: 말벗 검수 DB 쓰기 실패를 상태 API 에 드러냄 (#365 점검 X-1
 - 검수·고쳐 쓰기 횟수 쓰기 실패 수를 /companion/status 에 싣고, 연속 10회 실패면 ERROR 한 줄
 - WAL 백업 주의(팀 문서), sqlite 가 아닌 엔진에 PRAGMA 를 보내지 않는 테스트
 ```
+
+## 조치 (11/30, AI #368 `6d6e590`, gosky 반영)
+
+| ID | 조치 |
+|---|---|
+| X-1 | `app/database/companion_base.WriteFailureCounter`: 기동 이후 실패 수·연속 실패 수, 연속 10·100·1000번째에 `[COMPANION-DB-WRITE] <이름> failing` ERROR, 성공하면 연속 수 0. `/companion/status`에 `reviewWriteFailures`·`countWriteFailures`(기본 0). BE `CompanionAiStatusClient`는 `readTree`로 `success`·`enabled`만 보므로 영향 없음 |
+| X-2 | AI 팀 문서에 백업 주의 - 파일만 복사하지 말고 sqlite backup API·`VACUUM INTO`, 파일 복사면 `-wal`·`-shm`까지 |
+| X-3 | sqlite가 아닌 엔진에 PRAGMA 리스너를 걸지 않는지 보는 테스트 |
+| X-4 | 수용 (변경 없음) |
+
+- 테스트: 10번째에만 ERROR·성공 시 초기화, 횟수 기록 실패 세기, 검수 실패가 상태 API에 드러남, 비 sqlite 엔진. 관련 25건·DGX 말벗 테스트 1,208 통과(2 `av` 환경). 변이 3종(검수 실패 세기 빼기·ERROR 조건 바꾸기·dialect 분기 빼기) 모두 잡음.
+- **gosky 반영 경위**: 재시작 확인을 받은 뒤 배포하려 했으나 ssh가 두 번 끊겨 명령이 실행되지 않았다. 그사이 다른 세션이 12/01 00:48 KST에 #369(과다 복용 응급 경계)를 배포하면서 `main`(#368 포함, 0ecb67b)을 올렸다. 상태 API에 `reviewWriteFailures: 0`·`countWriteFailures: 0`이 보이고, 쓰기 실패 로그 0. 롤백 태그는 그 세션의 `sb-ai-rollback:20261201-overdose-boundary` 하나로 둔다. 고쳐 쓰기 횟수 표는 아직 11/27 시험분뿐(실사용 대화 없음).

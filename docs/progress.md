@@ -4,6 +4,9 @@
 
 ---
 
+### [2026-11-30] AI 말벗 검수 DB 쓰기 실패를 상태 API에 (AI #368) - #365 점검 X-1·X-2·X-3 반영
+- 검수·고쳐 쓰기 횟수 쓰기 실패 수(기동 이후)를 `/companion/status`의 `reviewWriteFailures`·`countWriteFailures`로, 연속 10·100·1000번째 실패에 ERROR. WAL 백업 주의(AI 팀 문서), 비 sqlite 엔진 테스트. BE 상태 클라이언트 영향 없음. gosky는 다른 세션의 12/01 #369 배포(0ecb67b)에 함께 반영 - 새 필드 0 확인. 상세 `docs/(2026-11-27) audit-companion-review-db-wal.md` "조치" 절
+
 ### [2026-12-01] 전체 점검 D(11-28) 후속 - BE 테스트·문서 묶음 (M-9·M-11·문서 낡음, 동작 변경 없음)
 - M-9: #528 알림 type 필터의 교집합(묶음 안의 종류 → 그 종류 하나) 서비스 테스트 + `UserNotificationControllerHttpTest`(모르는 type → 400 `INVALID_INPUT`, 서비스 미호출).
 - M-11(A안, 사용자 승인): `LogRawExceptionGuardTest`에 예외 객체 로그 허용 목록 18곳(파일 → 사유)과 전 소스 양방향 대조. 점검 문서의 12곳 외 5곳(영구 삭제 재시도 2·발송 루프 3)을 더 찾아 포함. 운영 코드 무변경.
