@@ -69,6 +69,9 @@
 - 확인: `/health` 200(약 40초), 재시작 0, `Application startup complete`, Traceback·5xx 0, BE `dmu-dev-api` `AiLiveStreamSubscriber` 10:58:44 재연결.
 - 이전 롤백 태그 `sb-ai-rollback:20261202-companion-mood`(#377 세션, idle·사용 컨테이너 0) 삭제 → 롤백 태그 1개. dangling 0. 디스크 84% → 84%.
 
+## 4-1. 기능 점검 결과 (2026-12-02)
+- **FAIL** - 새 정보 창·가정 빼기·키워드 층 목/감기 창이 옛 코드가 잡던 지금 징후 4문장을 두 경로에서 지움(R-1), 경계 놓침 36, 남은 14 여전히 놓침. 기록 숫자(재생 차이 0·pytest 6232)는 맞음. 상세 `(2026-12-02) audit-ai-medical-chat-stroke-exclusion.md`
+
 ## 5. 다음 - 기능 점검(B) 프롬프트 초안
 ```
 세션 제목: [AI] 의료 챗 뇌졸중 빼기 걷기·경계 보강 기능 점검 (AI #379)
