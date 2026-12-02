@@ -4,6 +4,10 @@
 
 ---
 
+### [2026-12-02] AI 의료 챗 뇌졸중 판정 빼기 없애고 넓게 잡기 - AI #381 gosky 반영 (#379 점검 FAIL 후속)
+- 사용자 결정: 세 번 연속 빼기 창이 같은 문장의 지금 징후를 지웠다 → 세 층(stroke_signals·실패 패턴·응급 키워드)에서 빼기(정보·가정·걱정·뻔·감기·치과·마취·자세·노화·감정·아이·동물·아픔)를 없애고 낱말 갈래 표 `_STROKE_BROAD`로 넓게 잡음, 과잉 수용. 흔한 말 42문장 측정으로 대량 오탐 낱말 7종(방향 없는 손·팔, 어질어질·휘청·비틀, 침 흘림, 발음 새, 얼얼, 눈꺼풀, 말 못 함·못 알아들음)만 갈래에 시작 낱말·방향 조건. 키워드만 걸린 턴에도 119 구급차 줄
+- 검증: 지난 점검 놓침 두 경로 응급 110→178(남은 H020·H038 규칙으로 어려움), 숨긴 세트 첫 실행 67/73(옛 28)·참고 비응급 0, 흔한 말 응급 6(수용), 평가 세트 재생 응급 차이 2(의도)·과다 복용·자해·진료과 0, 4만 자 최악 219ms 선형, 변이 15/17, pytest 6373(+pgrep 1). 머지 `e092bd6`, gosky 13:47 healthy·BE 재연결, 롤백 태그 `20261202-stroke-broad` 1개. gosky 디스크 85%(builder prune 안 함). 상세·과잉 목록·점검(B) 초안 `docs/(2026-12-02) fix-ai-stroke-broad.md`
+
 ### [2026-12-02] 종료 신호 뒤 예약 작업 cron 1회분 미실행 (BE #536) - 점검 S-2 해소, M-10 마무리
 - `ScheduledTasksScheduler` 안쪽 풀에 `executeExistingDelayedTasksAfterShutdown=false` - 종료 구간에 시각이 된 cron이 예약 작업 단계 뒤 시작해 알림 비우기·Redis 정지와 엇갈리던 것. AI 재접속·끊김 유예는 #534로 `AiStreamTaskScheduler`라 영향 없음. 단계·5초·예산 96초·훅 목록 그대로. M-10의 다른 구현 #533은 닫음(dev #532 유지, 사용자 결정)
 - 검증: 단위 테스트 전체(380클래스)·`SchedulingConfigTest` +2(미실행·기본 정책 대조), vkcs 통합 테스트 브랜치 통과, vkcs CD success·gosky dev `aeee1153`(12-02 13:16 KST) healthy·ERROR 0·AI 수신 연결·`scheduling` 3·`ai-stream` 1. 정책 파일 문안은 상세 문서 부록. 상세 `docs/(2026-12-02) fix-scheduler-delayed-task-shutdown.md`
