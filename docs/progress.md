@@ -4,6 +4,9 @@
 
 ---
 
+### [2026-12-02] 전체 점검 D(11-28) M-1·M-2·M-3 - AI 말벗 부정 기분 턴 대답 손질 버그 수정 (AI #377 `c611a48`, gosky 반영 09:50)
+- M-3: 기본 켠 세 문장 줄이기가 가운데 문장(통증·힘든 이야기)을 버리던 것을 부정 기분(슬픔·화남·우울) 턴에서 끔. M-2: 시제 고쳐 쓰기가 부정 기분 턴의 틀린 공감을 "그러시군요."로 바꾸던 것을 멈추고 질문 어미만 고침(공감이 틀리면 원문). 함수 재현 각 6건, 모델·프롬프트·스위치 무변경, 측정 없음. 신규 테스트 84·변이 3종 잡힘·전체 pytest 6137 passed(+`test_clip_encoder` pgrep 기존 1). 롤백 태그 `sb-ai-rollback:20261202-companion-mood`, BE 재연결 확인. M-1은 v8 해시 변경 사유·"holdout-A로 튜닝"을 기록만. BE 코드 변경 없음. 상세 `docs/(2026-12-02) fix-ai-companion-reply-negative-mood.md`
+
 ### [2026-12-02] dev BE refresh 토큰 본문 호환 끄기 (D-1, 11/10 위임) - gosky·vkcs 반영
 - 두 서버 `.env.dev`에 `AUTH_REFRESH_COOKIE_BODY_COMPAT=false`(백업 후) + `up -d api`. 시험 계정(gosky 보호자·vkcs 관리자) 로그인 200·응답 본문 `refreshToken` 없음·쿠키만 갱신 200, 재기동 뒤 ERROR 0. prod BE는 그대로(prod FE 재빌드 + 7일 뒤). 코드 기본값·본문 경로 삭제는 prod까지 끈 뒤. 정책 `policy-auth.md` 전환 기간 절
 - 같은 정리에서 확인: gosky `COMPANION_TEST_ALL_WARDS`는 이미 false(QA 종료), 이메일 스팸함 문제는 수용으로 닫음(발송 계정 평판 - 도메인 발신·릴레이 계정 없음, 시험 때 스팸함 확인 안내)
