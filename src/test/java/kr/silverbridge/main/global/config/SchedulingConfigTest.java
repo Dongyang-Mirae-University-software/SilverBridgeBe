@@ -7,12 +7,15 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -21,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 예약 작업 전용 스케줄러(2026-12-02, 운영 설정 B-1). WebSocket 브로커 스케줄러가 함께 있어도 {@code @Scheduled}가 이 풀에서 돌고,
- * 종료 단계에서 실행 중인 작업을 상한까지만 기다리는지 본다.
+ * 종료 단계에서 실행 중인 작업을 상한까지만 기다리며, STOMP 채널 실행기 후보({@code AsyncTaskExecutor})가 되지 않는지 본다.
  */
 class SchedulingConfigTest {
 
@@ -34,37 +37,45 @@ class SchedulingConfigTest {
             assertThat(probe.thread.get()).startsWith("scheduling-");
 
             ScheduledTasksScheduler scheduler = context.getBean(SchedulingConfig.TASK_SCHEDULER, ScheduledTasksScheduler.class);
-            assertThat(scheduler.getScheduledThreadPoolExecutor().getCorePoolSize()).isEqualTo(3);
+            assertThat(scheduler.poolSize()).isEqualTo(3);
             assertThat(scheduler.getPhase()).isEqualTo(ShutdownPhases.SCHEDULED_TASKS);
+        }
+    }
+
+    @Test
+    @DisplayName("STOMP 채널 실행기 후보가 되지 않는다 - Boot 는 AsyncTaskExecutor 빈이 하나뿐이면 그것을 WebSocket 수신·송신 실행기로 쓴다")
+    void notAnExecutorCandidate() {
+        assertThat(AsyncTaskExecutor.class.isAssignableFrom(ScheduledTasksScheduler.class)).isFalse();
+        assertThat(Executor.class.isAssignableFrom(ScheduledTasksScheduler.class)).isFalse();
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Wiring.class)) {
+            assertThat(context.getBeansOfType(AsyncTaskExecutor.class)).doesNotContainKey(SchedulingConfig.TASK_SCHEDULER);
         }
     }
 
     @Test
     @DisplayName("실행 중인 예약 작업이 없으면 종료 단계는 바로 넘어간다")
     void stopWithoutRunningTaskCompletesImmediately() {
-        ScheduledTasksScheduler scheduler = new ScheduledTasksScheduler(Duration.ofSeconds(5));
-        scheduler.initialize();
+        ScheduledTasksScheduler scheduler = scheduler(Duration.ofSeconds(5));
         try {
             AtomicInteger calls = new AtomicInteger();
             scheduler.stop(calls::incrementAndGet);
             assertThat(calls.get()).isEqualTo(1);
         } finally {
-            scheduler.shutdown();
+            scheduler.destroy();
         }
     }
 
     @Test
     @DisplayName("실행 중인 작업이 끝나면 그때 넘어가고, 상한이 지나도 한 번만 알린다")
     void stopWaitsForRunningTaskThenCompletesOnce() throws Exception {
-        ScheduledTasksScheduler scheduler = new ScheduledTasksScheduler(Duration.ofMillis(800));
-        scheduler.initialize();
+        ScheduledTasksScheduler scheduler = scheduler(Duration.ofMillis(800));
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         try {
-            scheduler.execute(() -> {
+            scheduler.schedule(() -> {
                 started.countDown();
                 await(release);
-            });
+            }, Instant.now());
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
 
             AtomicInteger calls = new AtomicInteger();
@@ -81,22 +92,21 @@ class SchedulingConfigTest {
             assertThat(calls.get()).as("콜백은 한 번만").isEqualTo(1);
         } finally {
             release.countDown();
-            scheduler.shutdown();
+            scheduler.destroy();
         }
     }
 
     @Test
     @DisplayName("상한을 넘기는 작업은 기다리지 않고 넘어간다(종료 예산)")
     void stopGivesUpAfterLimit() throws Exception {
-        ScheduledTasksScheduler scheduler = new ScheduledTasksScheduler(Duration.ofMillis(300));
-        scheduler.initialize();
+        ScheduledTasksScheduler scheduler = scheduler(Duration.ofMillis(300));
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         try {
-            scheduler.execute(() -> {
+            scheduler.schedule(() -> {
                 started.countDown();
                 await(release);
-            });
+            }, Instant.now());
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
 
             CountDownLatch completed = new CountDownLatch(1);
@@ -106,7 +116,7 @@ class SchedulingConfigTest {
             assertThat(Duration.ofNanos(System.nanoTime() - begin)).isBetween(Duration.ofMillis(250), Duration.ofSeconds(3));
         } finally {
             release.countDown();
-            scheduler.shutdown();
+            scheduler.destroy();
         }
     }
 
@@ -114,6 +124,14 @@ class SchedulingConfigTest {
     @DisplayName("종료 예산에 들어가는 대기 상한은 5초다")
     void stopWaitConstant() {
         assertThat(ScheduledTasksScheduler.STOP_WAIT_SECONDS).isEqualTo(5);
+    }
+
+    private static ScheduledTasksScheduler scheduler(Duration stopWait) {
+        ThreadPoolTaskScheduler pool = new ThreadPoolTaskScheduler();
+        pool.setPoolSize(2);
+        ScheduledTasksScheduler scheduler = new ScheduledTasksScheduler(pool, stopWait);
+        scheduler.afterPropertiesSet();
+        return scheduler;
     }
 
     private static void await(CountDownLatch latch) {
