@@ -4,6 +4,10 @@
 
 ---
 
+### [2026-12-02] 기능 점검(B, 가장 좁은 범위) - AI 수신 재접속 전용 스케줄러 (BE #534) - PASS
+- 재접속은 비동기 접속이라 전용 스레드를 요청 순간만 쓴다. 종료 때 백오프 재접속은 `shuttingDown`에서 돌아오고, 데몬이라 종료를 막지 않는다. 웹 종료 구간 재접속은 전보다 나아졌다(조기 종료 없음). 두 서버 스레드 `ai-stream` 1·`scheduling` 3, ERROR 0. 배포 뒤 끊김이 없어 재접속은 운영 미검증
+- 변이: 실행기 상속·`@Scheduled` 추가는 잡힘. 🟢 L-1 재동기화 블로킹 전송이 막히면 최대 20초 지연(전과 같음), L-2 가드가 정규 이름 `@Scheduled`를 못 셈 - 둘 다 수용. 상세 `docs/(2026-12-02) audit-ai-stream-scheduler.md`
+
 ### [2026-12-02] AI 수신 재접속 전용 스레드 분리 (BE #534) - #532 영향 범위 점검 M-1·L-1·L-3 조치
 - `AiStreamTaskScheduler`(1스레드 `ai-stream-`, `TaskScheduler`만 구현)를 AI 수신기·카메라 끊김 알림이 쓴다 - AI가 느릴 때 말벗 마감·탈퇴 삭제 재시도가 예약 풀을 잡아도 화재 수신 재접속이 밀리지 않는다. 빈 파괴 때 기다리지 않고 닫는다(예산 96초 그대로)
 - 클라이언트 주석 9곳 이유 정정, `TaskSchedulerWiringGuardTest`(`TaskScheduler` 주입 `@Qualifier` 필수·`@Scheduled` 15종 고정)
