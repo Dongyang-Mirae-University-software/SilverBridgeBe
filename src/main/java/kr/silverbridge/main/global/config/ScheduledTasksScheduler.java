@@ -36,7 +36,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@code AsyncTaskExecutor}·{@code Executor}를 구현하게 바꾸지 말 것({@code SchedulingConfigTest}가 막는다).</p>
  *
  * <p><b>종료</b>: 컨텍스트가 닫히면 안쪽 실행기를 닫아 주기형(fixedDelay·fixedRate) 예약을 취소하고({@code ExecutorConfigurationSupport}
- * 기본 동작 - cron처럼 이미 걸린 1회분 지연 작업은 기본값대로 시각이 되면 돈다, 정책 문서 점검 S-2), 자기 단계
+ * 기본 동작), cron처럼 이미 걸어 둔 1회분 지연 작업도 함께 버린다(2026-12-02 점검 S-2 - 기본값이면 종료 구간에 시각이 된 cron 1회분이
+ * 예약 작업 단계를 지난 뒤에도 시작해 알림 비우기·Redis 정지와 엇갈린다). 이 정책은 이 풀에만 건다 - AI 재접속 예약·카메라 끊김 유예
+ * 타이머는 {@code AiStreamTaskScheduler}에 있어 영향이 없다. 자기 단계
  * ({@link ShutdownPhases#SCHEDULED_TASKS} - 수신 중단 뒤·알림 풀 비우기 전)에서 실행 중이던 예약 작업을 기다린다. 그래야 그 작업이 낸
  * 알림을 비우기 단계가 기다려 준다. 대기는 {@link #STOP_WAIT_SECONDS}초에서 끊는다 - 단계 대기(15초)를 통째로 쓰면 종료 예산
  * (100초)을 넘는다({@code ShutdownGraceBudgetTest}). 그보다 긴 작업(말벗 마감의 AI 호출 등)의 알림은 풀 잔여 대기에 기댄다.</p>
@@ -58,6 +60,8 @@ public class ScheduledTasksScheduler implements TaskScheduler, SmartLifecycle, A
     ScheduledTasksScheduler(ThreadPoolTaskScheduler delegate, Duration stopWait) {
         this.delegate = delegate;
         this.stopWait = stopWait;
+        // S-2: 종료 신호 뒤에는 대기 중인 1회분 지연 작업(cron 다음 회차)을 실행하지 않는다. 초기화 전에 걸어야 안쪽 실행기에 들어간다.
+        delegate.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
     }
 
     // ─── TaskScheduler ─────────────────────────────────────────────

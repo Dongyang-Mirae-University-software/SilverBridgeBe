@@ -7,6 +7,8 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -121,15 +123,55 @@ class SchedulingConfigTest {
     }
 
     @Test
+    @DisplayName("S-2: 종료 신호 뒤에는 이미 걸어 둔 1회분 지연 작업(cron 다음 회차)을 실행하지 않는다")
+    void delayedTaskDroppedOnShutdown() throws Exception {
+        GenericApplicationContext context = new GenericApplicationContext();
+        ScheduledTasksScheduler scheduler = scheduler(Duration.ofSeconds(5), context);
+        CountDownLatch ran = new CountDownLatch(1);
+        try {
+            scheduler.schedule(ran::countDown, Instant.now().plusMillis(300));
+            scheduler.onApplicationEvent(new ContextClosedEvent(context));
+            assertThat(ran.await(1, TimeUnit.SECONDS)).as("종료 뒤 시각이 된 지연 작업은 돌지 않는다").isFalse();
+        } finally {
+            scheduler.destroy();
+        }
+    }
+
+    @Test
+    @DisplayName("S-2 대조: 정책을 걸지 않은 풀(기본값)은 종료 뒤에도 지연 작업을 실행한다 - 위 테스트가 의미 있는지 확인")
+    void defaultPolicyRunsDelayedTaskAfterShutdown() throws Exception {
+        GenericApplicationContext context = new GenericApplicationContext();
+        ThreadPoolTaskScheduler pool = new ThreadPoolTaskScheduler();
+        pool.setPoolSize(1);
+        pool.setApplicationContext(context);
+        pool.afterPropertiesSet();
+        CountDownLatch ran = new CountDownLatch(1);
+        try {
+            pool.schedule(ran::countDown, Instant.now().plusMillis(300));
+            pool.onApplicationEvent(new ContextClosedEvent(context));
+            assertThat(ran.await(5, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            pool.destroy();
+        }
+    }
+
+    @Test
     @DisplayName("종료 예산에 들어가는 대기 상한은 5초다")
     void stopWaitConstant() {
         assertThat(ScheduledTasksScheduler.STOP_WAIT_SECONDS).isEqualTo(5);
     }
 
     private static ScheduledTasksScheduler scheduler(Duration stopWait) {
+        return scheduler(stopWait, null);
+    }
+
+    private static ScheduledTasksScheduler scheduler(Duration stopWait, GenericApplicationContext context) {
         ThreadPoolTaskScheduler pool = new ThreadPoolTaskScheduler();
         pool.setPoolSize(2);
         ScheduledTasksScheduler scheduler = new ScheduledTasksScheduler(pool, stopWait);
+        if (context != null) {
+            scheduler.setApplicationContext(context);
+        }
         scheduler.afterPropertiesSet();
         return scheduler;
     }
