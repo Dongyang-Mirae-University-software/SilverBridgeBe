@@ -61,6 +61,12 @@ class ShutdownOrderTest {
                 .as("진행 중 HTTP 요청(SOS)이 끝난 뒤에 수신을 멈춘다").isGreaterThan(ShutdownPhases.AI_STREAM_SUBSCRIBER);
         assertThat(ShutdownPhases.AI_STREAM_SUBSCRIBER)
                 .as("수신을 멈춘 뒤에 알림 풀을 비운다").isGreaterThan(ShutdownPhases.NOTIFICATION_DRAIN);
+        assertThat(ShutdownPhases.AI_STREAM_SUBSCRIBER)
+                .as("수신을 멈춘 뒤에 예약 작업을 기다린다(수신기가 재접속 예약에 쓰는 스케줄러가 먼저 멈추면 수신 중단이 당겨진다)")
+                .isGreaterThan(ShutdownPhases.SCHEDULED_TASKS);
+        assertThat(ShutdownPhases.SCHEDULED_TASKS)
+                .as("실행 중이던 예약 작업이 낸 알림을 비우기가 기다리도록 예약 작업이 먼저 끝난다")
+                .isGreaterThan(ShutdownPhases.NOTIFICATION_DRAIN);
         assertThat(ShutdownPhases.NOTIFICATION_DRAIN).isGreaterThan(asyncPools);
         assertThat(asyncPools).isGreaterThan(PHASE_ZERO);
         assertThat(new LettuceConnectionFactory().getPhase())

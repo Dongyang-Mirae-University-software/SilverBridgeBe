@@ -1,0 +1,51 @@
+package kr.silverbridge.main.global;
+
+import kr.silverbridge.main.domain.anomaly.service.CameraLinkLostNotifier;
+import kr.silverbridge.main.global.config.ScheduledTasksScheduler;
+import kr.silverbridge.main.global.config.SchedulingConfig;
+import kr.silverbridge.main.global.config.ShutdownPhases;
+import kr.silverbridge.main.support.FullContextIntegrationTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 앱 전체 컨텍스트의 스케줄러 배선(2026-12-02, 운영 설정 B-1). WebSocket 브로커 스케줄러와 예약 작업 스케줄러가 함께 뜨고,
+ * AI 수신 재접속·카메라 연결 끊김 알림이 예약 작업 스케줄러(3스레드)를 쓰는지 본다.
+ * ({@code @Scheduled} 처리기는 기반 클래스가 지우므로 실행 스레드는 단위 테스트 {@code SchedulingConfigTest}가 본다.)
+ */
+class SchedulerWiringFullIntegrationTest extends FullContextIntegrationTest {
+
+    @Autowired
+    private ApplicationContext context;
+
+    @Test
+    @DisplayName("예약 작업 스케줄러는 3스레드·전용 종료 단계이고, 브로커 스케줄러와 따로 있다")
+    void 스케줄러_두_개() {
+        ScheduledTasksScheduler scheduler = context.getBean(SchedulingConfig.TASK_SCHEDULER, ScheduledTasksScheduler.class);
+
+        assertThat(scheduler.getScheduledThreadPoolExecutor().getCorePoolSize())
+                .as("spring.task.scheduling.pool.size").isEqualTo(3);
+        assertThat(scheduler.getThreadNamePrefix()).isEqualTo("scheduling-");
+        assertThat(scheduler.getPhase()).isEqualTo(ShutdownPhases.SCHEDULED_TASKS);
+        assertThat(context.getBeanNamesForType(TaskScheduler.class))
+                .contains(SchedulingConfig.TASK_SCHEDULER, "messageBrokerTaskScheduler");
+    }
+
+    @Test
+    @DisplayName("AI 수신 재접속과 카메라 연결 끊김 알림은 예약 작업 스케줄러를 쓴다")
+    void 주입처() {
+        Object scheduler = context.getBean(SchedulingConfig.TASK_SCHEDULER);
+
+        // 수신기는 TextWebSocketHandler 를 상속해 이 클래스패스에서 타입으로 참조할 수 없다 - 빈 이름으로 꺼낸다
+        assertThat(ReflectionTestUtils.getField(context.getBean("aiLiveStreamSubscriber"), "taskScheduler"))
+                .isSameAs(scheduler);
+        assertThat(ReflectionTestUtils.getField(context.getBean(CameraLinkLostNotifier.class), "taskScheduler"))
+                .isSameAs(scheduler);
+    }
+}

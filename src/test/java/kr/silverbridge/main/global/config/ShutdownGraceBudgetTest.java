@@ -72,6 +72,7 @@ class ShutdownGraceBudgetTest {
      */
     private static final Map<Class<?>, String> WAITING_HOOKS = Map.of(
             AiLiveStreamSubscriber.class, "IN_FLIGHT_WAIT_SECONDS",              // 처리 중이던 프레임(첫 stop에서만)
+            ScheduledTasksScheduler.class, "STOP_WAIT_SECONDS",                  // 실행 중이던 예약 작업(단계 대기를 이 값에서 끊는다)
             UrgentNotificationDrainLifecycle.class, "DRAIN_TIMEOUT_SECONDS",     // 긴급·일반 알림 풀 비우기
             SolapiCallExecutor.class, "AWAIT_TERMINATION_SECONDS",
             EmailSendExecutor.class, "AWAIT_TERMINATION_SECONDS",

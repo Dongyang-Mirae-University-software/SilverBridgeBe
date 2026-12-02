@@ -14,11 +14,12 @@ import kr.silverbridge.main.domain.anomaly.service.LiveAnalysisBroadcaster;
 import kr.silverbridge.main.domain.camera.event.CameraRegisteredEvent;
 import kr.silverbridge.main.domain.camera.service.CameraService;
 import kr.silverbridge.main.global.config.ShutdownPhases;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.event.EventListener;
+import kr.silverbridge.main.global.config.SchedulingConfig;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -82,7 +83,6 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class AiLiveStreamSubscriber extends TextWebSocketHandler implements SmartLifecycle {
 
     private final AnomalyProperties properties;
@@ -93,6 +93,25 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
     private final TaskScheduler taskScheduler;
     private final LiveAnalysisBroadcaster liveAnalysisBroadcaster;
     private final CameraLinkLostNotifier linkLostNotifier;
+
+    /** 재접속·재동기화 예약은 예약 작업 스케줄러(3스레드)에서 돈다 - 스케줄러 빈이 둘이라 이름으로 고른다(2026-12-02). */
+    public AiLiveStreamSubscriber(AnomalyProperties properties,
+                                  AnomalySignalParser signalParser,
+                                  AnomalyDetectionService detectionService,
+                                  CameraService cameraService,
+                                  ObjectMapper objectMapper,
+                                  @Qualifier(SchedulingConfig.TASK_SCHEDULER) TaskScheduler taskScheduler,
+                                  LiveAnalysisBroadcaster liveAnalysisBroadcaster,
+                                  CameraLinkLostNotifier linkLostNotifier) {
+        this.properties = properties;
+        this.signalParser = signalParser;
+        this.detectionService = detectionService;
+        this.cameraService = cameraService;
+        this.objectMapper = objectMapper;
+        this.taskScheduler = taskScheduler;
+        this.liveAnalysisBroadcaster = liveAnalysisBroadcaster;
+        this.linkLostNotifier = linkLostNotifier;
+    }
 
     /** AI에 세션 목록을 요청하는 페이로드(고정 문자열 — 변수 삽입 없음). */
     private static final String LIST_ACTION = "{\"action\":\"list\"}";

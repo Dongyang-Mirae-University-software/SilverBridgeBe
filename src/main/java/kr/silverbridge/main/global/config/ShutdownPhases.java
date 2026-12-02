@@ -11,9 +11,10 @@ import org.springframework.scheduling.concurrent.ExecutorConfigurationSupport;
  * MAX - 1024     웹 서버 우아한 종료(진행 중 요청 대기)
  * MAX - 2048     웹 서버 정지
  * MAX/2 + 1024   AI 화재 수신 중단            ← {@link #AI_STREAM_SUBSCRIBER} (처리 중이던 프레임을 3초까지 기다린다)
+ * MAX/2 + 768    예약 작업 스케줄러           ← {@link #SCHEDULED_TASKS} (실행 중인 @Scheduled 작업을 5초까지 기다린다, 2026-12-02)
  * MAX/2 + 512    긴급·일반 알림 풀 비우기      ← {@link #NOTIFICATION_DRAIN}
  * MAX/2          AsyncConfig 풀 5개(아무것도 하지 않음 - 실제 종료는 빈 파괴 때)
- * 0              WebSocket 브로커·스케줄러·Redis(Lettuce)
+ * 0              WebSocket 브로커(STOMP 하트비트 스케줄러)·Redis(Lettuce)
  * (빈 파괴)       풀 5개 잔여 대기 → 수동 풀(Solapi·Email·AccessLog) → JPA → DB
  * </pre>
  *
@@ -25,15 +26,17 @@ import org.springframework.scheduling.concurrent.ExecutorConfigurationSupport;
  * 비우기 전에 풀에 들어가 있어야 비우기가 기다릴 수 있다. 수신기에는 자기보다 먼저 멈추는 단계의 빈을 주입하지 말 것 -
  * Spring은 어떤 빈을 멈추기 전에 그 빈에 의존하는 빈부터 멈추므로 수신 중단이 그 단계로 당겨진다({@code ShutdownOrderTest}).</p>
  *
- * <p>값을 바꾸면 {@code ShutdownOrderTest}가 순서를 다시 확인한다. 스케줄러 빈을 MAX/2 단계로 옮기게 되면
- * (지금은 WebSocket 설정의 스케줄러 하나뿐이라 0단계다) 비우기 단계를 그보다 낮게 내릴 것 - 진행 중이던 예약 작업이
- * 비운 뒤에 알림을 낼 수 있다.</p>
+ * <p>값을 바꾸면 {@code ShutdownOrderTest}가 순서를 다시 확인한다. 예약 작업 스케줄러는 비우기보다 먼저 멈춰야 한다 -
+ * 진행 중이던 예약 작업(말벗 마감 등)이 비운 뒤에 알림을 내면 잔여 대기에만 기댄다. 수신기는 이 스케줄러(재접속 예약)에 의존하지만
+ * 스케줄러가 수신기보다 늦게 멈추므로 수신 중단이 당겨지지 않는다(2026-12-02).</p>
  */
 public final class ShutdownPhases {
 
     /** AI 화재 수신 중단 - 웹 서버가 멈춘 뒤, 알림 풀을 비우기 직전. */
     public static final int AI_STREAM_SUBSCRIBER = ExecutorConfigurationSupport.DEFAULT_PHASE + 1024;
 
+    /** 예약 작업 스케줄러({@link ScheduledTasksScheduler}) - 수신 중단 뒤, 알림 풀 비우기 전. */
+    public static final int SCHEDULED_TASKS = ExecutorConfigurationSupport.DEFAULT_PHASE + 768;
     /** 긴급·일반 알림 풀 비우기 - 수신 중단 뒤, Redis(0단계)가 멈추기 전. */
     public static final int NOTIFICATION_DRAIN = ExecutorConfigurationSupport.DEFAULT_PHASE + 512;
 
