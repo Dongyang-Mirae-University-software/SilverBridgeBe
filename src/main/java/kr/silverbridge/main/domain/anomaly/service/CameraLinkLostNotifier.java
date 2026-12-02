@@ -15,6 +15,7 @@ import kr.silverbridge.main.global.enums.Status;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import kr.silverbridge.main.global.config.SchedulingConfig;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -67,7 +68,7 @@ public class CameraLinkLostNotifier {
     private final Map<String, ScheduledFuture<?>> pending = new ConcurrentHashMap<>();
 
     public CameraLinkLostNotifier(AnomalyProperties properties,
-                                  TaskScheduler taskScheduler,
+                                  @Qualifier(SchedulingConfig.TASK_SCHEDULER) TaskScheduler taskScheduler,
                                   @Qualifier("notificationExecutor") Executor executor,
                                   CameraService cameraService,
                                   ConnectionService connectionService,

@@ -96,6 +96,8 @@ spring:
         # 탈퇴 삭제 재시도 매시 35분. 말벗 둘은 AI 호출이 있어 첫 실패에서 그 주기를 멈추고 스위치가 꺼지면 돌지 않는다 - 3 유지.
         # + 말벗 대화 내용 30일 정리 매일 04:55(2026-11-11, DB만 쓰는 일일 정리 - 04:50·05:00과 5분씩 비껴 둠) = 15종(2026-11-21 현행).
         # 스케줄러를 추가하면 이 값을 다시 볼 것.
+        # 2026-12-02: 이 값은 SchedulingConfig 의 taskScheduler 빈(ScheduledTasksScheduler)이 Boot 빌더로 읽는다 - 그 전에는
+        # WebSocket 브로커 스케줄러가 유일한 TaskScheduler 빈이라 Boot 기본 스케줄러가 안 만들어져 적용되지 않았다. AI 수신 재접속도 이 풀.
         size: 3
 
   lifecycle:
