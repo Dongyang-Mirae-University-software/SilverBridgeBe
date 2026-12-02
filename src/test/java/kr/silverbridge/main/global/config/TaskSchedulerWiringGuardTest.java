@@ -28,7 +28,7 @@ class TaskSchedulerWiringGuardTest {
     /** 생성자·메서드 파라미터 또는 주입 필드로 TaskScheduler 를 받는 곳(같은 줄). */
     private static final Pattern INJECTION = Pattern.compile("\\bTaskScheduler\\s+\\w+\\s*[,)]");
     private static final Pattern AUTOWIRED_FIELD = Pattern.compile("@Autowired[^;]*\\bTaskScheduler\\s+\\w+\\s*;", Pattern.DOTALL);
-    private static final Pattern SCHEDULED = Pattern.compile("(?m)^\\s*@Scheduled\\(");
+    private static final Pattern SCHEDULED = Pattern.compile("(?m)^\\s*@(?:org\\.springframework\\.scheduling\\.annotation\\.)?Scheduled\\(");   // 정규 이름도 센다(#534 점검 L-2)
 
     /** 2026-12-02 기준 예약 작업 수. 늘거나 줄면 풀 크기와 application.yaml 의 목록 주석을 함께 고친다. */
     private static final int SCHEDULED_JOBS = 15;
@@ -66,6 +66,14 @@ class TaskSchedulerWiringGuardTest {
             }
         }
         assertThat(count).isEqualTo(SCHEDULED_JOBS);
+    }
+
+    @Test
+    @DisplayName("예약 작업 수 세기는 짧은 이름과 정규 이름을 모두 센다(#534 점검 L-2)")
+    void scheduledPatternCountsBothForms() {
+        assertThat(SCHEDULED.matcher("    @Scheduled(fixedDelay = 1)").find()).isTrue();
+        assertThat(SCHEDULED.matcher("    @org.springframework.scheduling.annotation.Scheduled(cron = \"0 0 * * * *\")").find()).isTrue();
+        assertThat(SCHEDULED.matcher("    // @Scheduled 는 주석").find()).isFalse();
     }
 
     private static List<Path> javaFiles() throws IOException {
