@@ -43,6 +43,8 @@ S-1은 결함이라 결정 없이 고쳤다.
 - 확인: `/health` 200(포트 6017), 재시작 0, Traceback·5xx 0, `Application startup complete`, BE `dmu-dev-api` `AiLiveStreamSubscriber` 17:35:36 재연결. 챗봇에 실제 메시지를 보내지 않음.
 - 이전 롤백 태그 `20261201-nael-start`(#374 세션, 종료 확인) 삭제, 이번 빌드 dangling 0, gosky 임시 사본 삭제. 디스크 83% → 83%.
 
+- **기능 점검(2026-12-02) FAIL**: 빼기 규칙(매체·지난 일·"다녀")이 같은 문장의 지금 징후를 지우는 회귀 5문장, 경계 놓침 24, 변이 7/21 - `(2026-12-02) audit-ai-medical-chat-stroke-boundary.md`.
+
 ## 5. 다음 - 기능 점검(B) 프롬프트 초안
 
 ```
