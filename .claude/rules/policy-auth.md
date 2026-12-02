@@ -120,6 +120,7 @@ paths:
 - **불변 규칙 ③(만료)**: 로그아웃·비밀번호 변경·탈퇴 성공 때와, **갱신이 401·403·404로 거절될 때** 같은 속성으로 Max-Age=0을 내린다(HttpOnly라 화면이 지울 수 없다). 429·5xx에는 지우지 않는다. 관리자 정지·역할 변경은 브라우저에 헤더를 줄 수 없어 다음 갱신 거절 때 지워진다.
 - **불변 규칙 ④(보안 규칙은 전달 방식과 무관)**: 회전·재사용 감지(H-3)·단일 기기 정책·AUTH-G03 단순 401은 `AuthService.refresh(String)` 한 곳에 있다. 쿠키 경로에서 따로 우회하거나 grace(유예)를 끼우지 말 것(XCUT-G06 유예는 여전히 보류).
 - **전환 기간**: `auth.refresh-cookie.body-compat`(기본 true)이면 본문 `refreshToken`을 내리고 받는다(본문 우선). FE 전환 배포 확인 후 7일 뒤 false로 바꾸면 응답 본문 값은 null(키 유지), 요청 본문은 무시된다. 그 뒤 본문 경로 코드를 삭제한다. 롤백은 `AUTH_REFRESH_COOKIE_ENABLED=false`.
+  - **dev BE 두 서버는 꺼짐 (2026-12-02, 사용자 확인)**: gosky `dmu-dev-api`·vkcs `.env.dev`에 `AUTH_REFRESH_COOKIE_BODY_COMPAT=false`(백업 `.env.dev.bak-20261202-*`). 로그인 응답 본문 `refreshToken` null·쿠키만으로 갱신 200 확인. **prod BE는 켜진 채** - prod FE를 FE #233 이후로 재빌드하고 7일 뒤에 끈다. 코드 기본값 false·본문 경로 삭제 PR은 prod까지 끈 뒤(기본값을 먼저 바꾸면 환경변수 없는 prod BE가 재빌드 때 함께 꺼진다). 되돌리기 = 그 줄 삭제 + `up -d api`.
 - **FE 프록시 주의**: FE `api/[...path]/route.ts`는 요청의 `cookie`·`origin` 헤더를 지운다 - `/auth/refresh`에 한해 `careai_rt`를 BE로 넘겨야 쿠키가 동작한다.
 
 ## 2026-11-10 전체 점검 2차 반영 (H-1·M-2) - 요청 하나가 커넥션 2개를 겹쳐 쥐지 않는다
