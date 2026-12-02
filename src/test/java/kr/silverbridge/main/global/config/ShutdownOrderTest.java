@@ -10,6 +10,8 @@ import kr.silverbridge.main.domain.anomaly.service.LiveAnalysisBroadcaster;
 import kr.silverbridge.main.domain.camera.service.CameraService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.Lifecycle;
@@ -19,6 +21,7 @@ import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactor
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -28,6 +31,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -173,7 +177,9 @@ class ShutdownOrderTest {
         // Spring은 Lifecycle 빈을 멈추기 전에 그 빈에 의존하는 빈부터 멈춘다(DefaultLifecycleProcessor.doStop).
         // 수신기가 자기보다 높은 단계의 Lifecycle 빈(예: CameraStreamSlots = MAX)을 주입받으면 수신 중단이 그 단계로 당겨져,
         // 웹 종료 구간에 들어온 화재 신호를 받지 못한다. 컨텍스트 없이 주입 지점의 타입만 본다(실제 배선은 생성자 주입뿐이다).
-        Set<Class<?>> reviewedFrameworkTypes = Set.of(ObjectMapper.class, TaskScheduler.class);
+        // TaskScheduler는 ObjectProvider로만 받는다(2026-12-02 M-10) - 스케줄러가 웹 우아한 종료 단계에서 멈추는 Lifecycle 빈이라
+        // 직접 주입하면 수신 중단이 그 단계로 당겨진다. ObjectProvider 조회는 의존 관계를 등록하지 않는다(아래 실제 배선 테스트).
+        Set<Class<?>> reviewedFrameworkTypes = Set.of(ObjectMapper.class, ObjectProvider.class);
         List<Class<?>> constructorTypes = new ArrayList<>();
         for (Constructor<?> constructor : AiLiveStreamSubscriber.class.getDeclaredConstructors()) {
             constructorTypes.addAll(List.of(constructor.getParameterTypes()));
@@ -191,17 +197,86 @@ class ShutdownOrderTest {
         assertThat(constructorTypes.stream().filter(type -> !type.getName().startsWith("kr.silverbridge.")))
                 .as("수신기 생성자의 프레임워크 타입 - 새로 넣으면 그 빈의 종료 단계를 확인하고 목록에 더할 것")
                 .allMatch(reviewedFrameworkTypes::contains);
-        // TaskScheduler 구현(ThreadPoolTaskScheduler)은 Lifecycle이다. 기본 단계(MAX/2)도, 지금 쓰이는 WebSocket 설정의
-        // 스케줄러(0단계)도 수신기보다 늦게 멈춘다. 스케줄러 빈을 따로 두고 단계를 올리게 되면 여기와 수신기 주입을 함께 볼 것.
-        assertThat(new ThreadPoolTaskScheduler().getPhase())
-                .as("스케줄러 구현의 기본 단계").isLessThan(ShutdownPhases.AI_STREAM_SUBSCRIBER);
+        assertThat(ShutdownPhases.SCHEDULER)
+                .as("예약 스케줄러는 수신기보다 먼저 멈춘다 - 그래서 수신기는 스케줄러를 직접 주입받으면 안 된다")
+                .isGreaterThan(ShutdownPhases.AI_STREAM_SUBSCRIBER);
+    }
+
+    @Test
+    @DisplayName("실제 배선: 수신기는 예약 스케줄러를 써도 그 빈에 의존하지 않아, 스케줄러가 웹 우아한 종료 단계에서 멈춰도 수신 중단은 웹 정지 뒤다")
+    void 실제_배선에서_수신기는_스케줄러_단계로_당겨지지_않는다() {
+        List<String> order = RecordingSubscriber.ORDER;
+        order.clear();
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+        context.register(SchedulingConfig.class);
+        // WebSocket 설정의 브로커 스케줄러 자리 - TaskScheduler 빈이 둘이어도 이름으로 골라 받는지 본다
+        context.registerBean("messageBrokerTaskScheduler", ThreadPoolTaskScheduler.class, ThreadPoolTaskScheduler::new);
+        context.registerBean(AnomalyProperties.class, AnomalyProperties::new);
+        context.registerBean(AnomalySignalParser.class, () -> mock(AnomalySignalParser.class));
+        context.registerBean(AnomalyDetectionService.class, () -> mock(AnomalyDetectionService.class));
+        context.registerBean(CameraService.class, () -> mock(CameraService.class));
+        context.registerBean(ObjectMapper.class, () -> new ObjectMapper());
+        context.registerBean(LiveAnalysisBroadcaster.class, () -> mock(LiveAnalysisBroadcaster.class));
+        context.registerBean(CameraLinkLostNotifier.class, () -> mock(CameraLinkLostNotifier.class));
+        context.register(RecordingSubscriber.class);   // 생성자 주입(@Qualifier 포함)을 스프링이 그대로 한다
+        context.registerBean("webStartStop", Recorder.class, () -> new Recorder(
+                WebServerApplicationContext.START_STOP_LIFECYCLE_PHASE, () -> order.add("웹 정지")));
+        context.registerBean("webGraceful", Recorder.class, () -> new Recorder(
+                WebServerApplicationContext.GRACEFUL_SHUTDOWN_PHASE, () -> order.add("웹 우아한 종료")));
+        context.refresh();
+
+        AiLiveStreamSubscriber subscriber = context.getBean(AiLiveStreamSubscriber.class);
+        ReflectionTestUtils.invokeMethod(subscriber, "startResync");   // 스케줄러를 실제로 꺼내 쓴다(재동기화 예약)
+        ScheduledFuture<?> resync = (ScheduledFuture<?>) ReflectionTestUtils.getField(subscriber, "resyncTask");
+
+        assertThat((Object) resync).as("재동기화는 예약 스케줄러에 걸린다").isNotNull();
+        assertThat(context.getBean(SchedulingConfig.TASK_SCHEDULER, ThreadPoolTaskScheduler.class)
+                .getScheduledThreadPoolExecutor().getQueue().size()).as("예약 스케줄러 큐").isPositive();
+        String subscriberName = context.getBeanNamesForType(RecordingSubscriber.class)[0];
+        assertThat(context.getBeanFactory().getDependentBeans(SchedulingConfig.TASK_SCHEDULER))
+                .as("예약 스케줄러에 의존하는 빈").doesNotContain(subscriberName);
+
+        context.close();
+
+        assertThat(order.stream().distinct().toList()).containsExactly("웹 우아한 종료", "웹 정지", "AI 수신 중단");
+        assertThat(resync.isCancelled()).as("종료 신호 때 재동기화 예약은 취소된다").isTrue();
+    }
+
+    /** 스프링이 생성자로 배선하는 실제 수신기 - 멈춘 순서만 기록한다. */
+    static class RecordingSubscriber extends AiLiveStreamSubscriber {
+
+        static final List<String> ORDER = Collections.synchronizedList(new ArrayList<>());
+
+        RecordingSubscriber(AnomalyProperties properties, AnomalySignalParser signalParser,
+                            AnomalyDetectionService detectionService, CameraService cameraService, ObjectMapper objectMapper,
+                            @Qualifier(SchedulingConfig.TASK_SCHEDULER) ObjectProvider<TaskScheduler> taskScheduler,
+                            LiveAnalysisBroadcaster liveAnalysisBroadcaster, CameraLinkLostNotifier linkLostNotifier) {
+            super(properties, signalParser, detectionService, cameraService, objectMapper, taskScheduler,
+                    liveAnalysisBroadcaster, linkLostNotifier);
+        }
+
+        @Override
+        public void stop() {
+            ORDER.add("AI 수신 중단");
+            super.stop();
+        }
+    }
+
+    /** 고정된 스케줄러를 돌려주는 {@code ObjectProvider}(단위 테스트용). */
+    static ObjectProvider<TaskScheduler> provider(TaskScheduler scheduler) {
+        return new ObjectProvider<>() {
+            @Override
+            public TaskScheduler getObject() {
+                return scheduler;
+            }
+        };
     }
 
     /** 실제 수신기(의존 대상은 목). {@code stop()}이 불리면 먼저 {@code onStop}을 실행한다. */
     private static AiLiveStreamSubscriber subscriber(Runnable onStop) {
         return new AiLiveStreamSubscriber(new AnomalyProperties(), mock(AnomalySignalParser.class),
                 mock(AnomalyDetectionService.class), mock(CameraService.class), new ObjectMapper(),
-                mock(TaskScheduler.class), mock(LiveAnalysisBroadcaster.class), mock(CameraLinkLostNotifier.class)) {
+                provider(mock(TaskScheduler.class)), mock(LiveAnalysisBroadcaster.class), mock(CameraLinkLostNotifier.class)) {
             @Override
             public void stop() {
                 onStop.run();

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -79,9 +80,19 @@ class AiLiveStreamSubscriberTest {
     @BeforeEach
     void setUp() throws Exception {
         subscriber = new AiLiveStreamSubscriber(new AnomalyProperties(), signalParser, detectionService,
-                cameraService, new ObjectMapper(), taskScheduler, liveAnalysisBroadcaster, linkLostNotifier);
+                cameraService, new ObjectMapper(), provider(taskScheduler), liveAnalysisBroadcaster, linkLostNotifier);
         lenient().when(session.isOpen()).thenReturn(true);
         subscriber.afterConnectionEstablished(session);   // 연결 → {"action":"list"} 1건 발송
+    }
+
+    /** 수신기는 스케줄러를 {@code ObjectProvider}로 받는다(M-10) - 목 스케줄러를 그대로 돌려준다. */
+    private static ObjectProvider<TaskScheduler> provider(TaskScheduler scheduler) {
+        return new ObjectProvider<>() {
+            @Override
+            public TaskScheduler getObject() {
+                return scheduler;
+            }
+        };
     }
 
     private TextMessage liveStreams(String... sessionIds) {
@@ -310,7 +321,7 @@ class AiLiveStreamSubscriberTest {
         props.setResyncSeconds(1);
         props.setStaleResyncMultiplier(1);
         AiLiveStreamSubscriber stale = new AiLiveStreamSubscriber(props, signalParser, detectionService,
-                cameraService, new ObjectMapper(), taskScheduler, liveAnalysisBroadcaster, linkLostNotifier);
+                cameraService, new ObjectMapper(), provider(taskScheduler), liveAnalysisBroadcaster, linkLostNotifier);
         stale.afterConnectionEstablished(session);
         Thread.sleep(1200);
 
@@ -405,7 +416,7 @@ class AiLiveStreamSubscriberTest {
     @DisplayName("lifecycle start()는 접속하지 않는다 - 접속은 ApplicationReadyEvent 리스너(connectOnReady)만 한다(기동을 막지 않는다)")
     void lifecycle_start는_접속하지_않는다() throws Exception {
         AiLiveStreamSubscriber fresh = new AiLiveStreamSubscriber(new AnomalyProperties(), signalParser, detectionService,
-                cameraService, new ObjectMapper(), taskScheduler, liveAnalysisBroadcaster, linkLostNotifier);
+                cameraService, new ObjectMapper(), provider(taskScheduler), liveAnalysisBroadcaster, linkLostNotifier);
 
         fresh.start();
 

@@ -7,8 +7,10 @@ import kr.silverbridge.main.global.client.SolapiCallExecutor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.convert.DurationStyle;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
@@ -38,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Spring 7은 풀을 빈 파괴 때 <b>하나씩 차례로</b> 기다리고(합산) 단계 대기도 단계마다 따로 걸린다(실측).</p>
  *
  * <pre>
- * 단계 대기 × 2      웹 우아한 종료 단계 + 0단계(진행 중 예약 작업·WebSocket 실행기)
+ * 단계 대기 × 2      웹 우아한 종료 단계(진행 중 예약 작업 대기가 같은 단계 - 2026-12-02 M-10) + 0단계(WebSocket 실행기)
  * + Tomcat 정지      요청 스레드 종료 대기 5초 + 서블릿 unload 2초(단계 대기를 넘긴 요청이 있을 때)
  * + Σ 종료 훅 대기    WAITING_HOOKS - AI 수신 중단(처리 중 프레임) · 알림 풀 비우기 · 수동 풀(@PreDestroy)
  * + Σ 풀 잔여 대기    AsyncConfig 풀 전부(파괴 때 차례로)
@@ -60,8 +62,19 @@ class ShutdownGraceBudgetTest {
     private static final Pattern PHASE_TIMEOUT = Pattern.compile("(?m)^\\s+timeout-per-shutdown-phase:\\s*(\\S+)");
     private static final Pattern STOP_GRACE = Pattern.compile("(?m)^\\s+stop_grace_period:\\s*(\\S+)");
 
-    /** 단계 대기가 통째로 걸릴 수 있는 단계 수 - 웹 우아한 종료(MAX-1024)와 0단계(스케줄러·WebSocket 실행기). */
+    /**
+     * 단계 대기가 통째로 걸릴 수 있는 단계 수 - 웹 우아한 종료(MAX-1024)와 0단계(WebSocket 실행기). 예약 작업 스케줄러는
+     * 웹 우아한 종료와 같은 단계라 따로 세지 않는다(아래 테스트가 고정 - 단계를 옮기면 이 값에 1을 더할 것).
+     */
     private static final int BLOCKING_PHASES = 2;
+
+    @Test
+    @DisplayName("예약 작업 스케줄러는 웹 우아한 종료와 같은 단계에서 멈춘다 - 다른 단계면 막히는 단계가 하나 늘어 예산에 15초가 더해진다")
+    void 예약_스케줄러는_웹_우아한_종료_단계를_함께_쓴다() {
+        ThreadPoolTaskScheduler scheduler = new SchedulingConfig(3, "scheduling-").taskScheduler();
+
+        assertThat(scheduler.getPhase()).isEqualTo(WebServerApplicationContext.GRACEFUL_SHUTDOWN_PHASE);
+    }
 
     /** Tomcat 기본값: 요청 스레드 종료 대기 5초(executorTerminationTimeoutMillis) + 서블릿 unload 2초(unloadDelay). */
     private static final Duration TOMCAT_STOP = Duration.ofSeconds(7);
