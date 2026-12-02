@@ -4,7 +4,7 @@
 
 ## 문제
 
-`@EnableWebSocketMessageBroker`가 만드는 `messageBrokerTaskScheduler`가 유일한 `TaskScheduler` 빈이었다. Boot 자동 설정은 `TaskScheduler` 빈이 없을 때만 스케줄러를 만들기 때문에, `spring.task.scheduling.pool.size: 3` 설정이 적용되지 않았다. 그래서 `@Scheduled` 23곳과 AI 화재 수신 재접속 예약이 모두 브로커 풀에서 돌았다(CPU 수만큼 스레드, 0단계에서 종료).
+`@EnableWebSocketMessageBroker`가 만드는 `messageBrokerTaskScheduler`가 유일한 `TaskScheduler` 빈이었다. Boot 자동 설정은 `TaskScheduler` 빈이 없을 때만 스케줄러를 만들기 때문에, `spring.task.scheduling.pool.size: 3` 설정이 적용되지 않았다. 그래서 `@Scheduled` 15종(2026-12-02 점검 L-2 정정 - 처음에 23곳이라 적은 것은 주석까지 센 숫자)과 AI 화재 수신 재접속 예약이 모두 브로커 풀에서 돌았다(CPU 수만큼 스레드 - gosky 12·vkcs 8, 0단계에서 종료). 그래서 이번 변경은 실효 스레드를 **12·8에서 3으로 줄였다** - 영향은 `audit-impact-scheduler-pool.md` M-1.
 
 ## 변경
 

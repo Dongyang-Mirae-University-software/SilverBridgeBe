@@ -4,6 +4,9 @@
 
 ---
 
+### [2026-12-02] 영향 범위 점검(C) - 예약 작업 전용 스케줄러 (BE #532) - 조건부 PASS
+- 주입처·실행기 후보·종료 순서 PASS(`@Async` 26곳 모두 이름, `TaskScheduler`·`Executor` 주입 모두 `@Qualifier`, Boot 실행기 선택 3곳에 안 잡힘, 예산 96초). 🟡 M-1: 전 실효 풀은 CPU 수(gosky 12·vkcs 8)라 3으로 **줄었고**, AI가 느릴 때 말벗 마감(최대 15분)·탈퇴 삭제 재시도(최대 8분)가 2스레드를 잡으면 AI 재접속이 남은 1스레드를 나눠 쓴다 - 재접속 전용 스레드 분리 권장(미조치). 🟢 클라이언트 주석 9곳 이유 낡음·`TaskScheduler` 가드 없음·"23곳"은 15종으로 정정. 상세 `docs/(2026-12-02) audit-impact-scheduler-pool.md`
+
 ### [2026-12-02] 예약 작업 전용 스케줄러 - 스케줄러 풀 3 설정 실제 적용 (BE #532, 운영 설정 B-1 열린 항목 해소)
 - WebSocket 브로커 스케줄러가 유일한 `TaskScheduler` 빈이라 Boot 기본 스케줄러가 안 만들어져 `pool.size: 3`이 적용되지 않던 문제(11-22 발견). `SchedulingConfig`의 `taskScheduler`(Boot 빌더, 3스레드 `scheduling-`)에서 `@Scheduled`·AI 수신 재접속·카메라 끊김 유예가 돈다(재접속 이전은 사용자 결정)
 - 통합 테스트에서 발견: `ThreadPoolTaskScheduler`를 그대로 빈으로 두면 유일한 `AsyncTaskExecutor`가 되어 Boot가 STOMP 수신·송신 실행기로 쓰고 단계를 0으로 덮었다 → `TaskScheduler`만 구현하는 감싼 빈 + 회귀 테스트
