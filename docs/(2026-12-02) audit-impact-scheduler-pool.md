@@ -56,3 +56,15 @@ fix: AI 수신 재접속을 전용 스레드로 분리 (#532 영향 범위 점�
 - 수신기·끊김 알림은 빈이 아닌 단일 스레드 스케줄러를 쓰고 수신기 stop()에서 닫는다(0초 종료 훅)
 - TaskScheduler 주입은 @Qualifier 필수(가드 테스트), 클라이언트 주석 9곳의 이유 정정, @Scheduled 15종 고정
 ```
+
+## 조치 (2026-12-02, 사용자 "전부 반영")
+
+| ID | 조치 |
+|---|---|
+| M-1 | `domain/anomaly/client/AiStreamTaskScheduler` 신설(1스레드 `ai-stream-`, 데몬, `TaskScheduler`만 구현 - 실행기 후보 아님). 수신기·`CameraLinkLostNotifier`가 `@Qualifier(AiStreamTaskScheduler.BEAN_NAME)`로 받는다. 종료 단계에 끼지 않는다(수신기 `stop()`이 재동기화 취소·연결 닫기 → 끊김 유예 타이머도 그때 모두 취소), 빈 파괴 때 기다리지 않고 닫는다(0초 훅, 예산 무변경 96초) |
+| L-1 | 클라이언트 9곳 주석의 이유를 "실행기·스케줄러 빈은 Boot가 타입으로 골라 쓰는 곳(STOMP 채널 실행기 등)에 끌려갈 수 있다"로 정정 |
+| L-2 | fix 문서·정책 문서 정정(점검 때 반영) |
+| L-3 | `TaskSchedulerWiringGuardTest` - `TaskScheduler` 주입은 `@Qualifier` 필수, `@Scheduled` 15종 고정 |
+
+- 테스트: `AiStreamTaskSchedulerTest`(전용 스레드·실행기 후보 아님·파괴 후 거부), `SchedulerWiringFullIntegrationTest` 주입처 기대값을 `aiStreamTaskScheduler`로, `ShutdownGraceBudgetTest` 0초 훅 목록에 추가.
+- 결과·배포는 `docs/progress.md`.

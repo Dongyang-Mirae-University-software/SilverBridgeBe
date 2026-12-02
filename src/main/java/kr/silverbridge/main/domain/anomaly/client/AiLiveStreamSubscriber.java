@@ -18,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.event.EventListener;
-import kr.silverbridge.main.global.config.SchedulingConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
@@ -94,13 +93,16 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
     private final LiveAnalysisBroadcaster liveAnalysisBroadcaster;
     private final CameraLinkLostNotifier linkLostNotifier;
 
-    /** 재접속·재동기화 예약은 예약 작업 스케줄러(3스레드)에서 돈다 - 스케줄러 빈이 둘이라 이름으로 고른다(2026-12-02). */
+    /**
+     * 재접속·재동기화 예약은 AI 수신 전용 스케줄러({@link AiStreamTaskScheduler}, 1스레드)에서 돈다 - 예약 작업 풀(3스레드)에 두면
+     * AI가 느릴 때 말벗 마감·탈퇴 삭제 재시도가 스레드를 잡아 재접속이 밀린다(2026-12-02 #532 점검 M-1). 스케줄러 빈이 여럿이라 이름으로 고른다.
+     */
     public AiLiveStreamSubscriber(AnomalyProperties properties,
                                   AnomalySignalParser signalParser,
                                   AnomalyDetectionService detectionService,
                                   CameraService cameraService,
                                   ObjectMapper objectMapper,
-                                  @Qualifier(SchedulingConfig.TASK_SCHEDULER) TaskScheduler taskScheduler,
+                                  @Qualifier(AiStreamTaskScheduler.BEAN_NAME) TaskScheduler taskScheduler,
                                   LiveAnalysisBroadcaster liveAnalysisBroadcaster,
                                   CameraLinkLostNotifier linkLostNotifier) {
         this.properties = properties;

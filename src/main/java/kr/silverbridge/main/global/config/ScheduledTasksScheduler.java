@@ -21,7 +21,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * {@code @Scheduled} 작업과 AI 화재 수신 재접속 예약이 도는 전용 스케줄러(2026-12-02, 운영 설정 B-1 열린 항목 해소).
+ * {@code @Scheduled} 작업이 도는 전용 스케줄러(2026-12-02, 운영 설정 B-1 열린 항목 해소). AI 화재 수신 재접속·재동기화·카메라 끊김
+ * 유예는 여기가 아니라 {@code AiStreamTaskScheduler}(1스레드)에서 돈다 - AI가 느릴 때 AI를 부르는 예약 작업이 이 풀을 잡아도
+ * 재접속이 밀리지 않게(#532 영향 범위 점검 M-1).
  *
  * <p>전에는 {@code @EnableWebSocketMessageBroker}가 만드는 {@code messageBrokerTaskScheduler}가 유일한 {@code TaskScheduler}
  * 빈이라 Boot 기본 스케줄러가 만들어지지 않았고, {@code spring.task.scheduling.pool.size: 3}이 적용되지 않은 채 모든 예약 작업이

@@ -92,7 +92,8 @@ class ShutdownGraceBudgetTest {
             "AiMedicationOcrClient",
             "ReservationAdminClient",
             "AiServerHealthClient",
-            "AdminAiStatusService");
+            "AdminAiStatusService",
+            "AiStreamTaskScheduler");     // destroy(): AI 수신 전용 스케줄러를 기다리지 않고 닫기(수신기 stop()이 작업을 먼저 거둔다)
 
     /** 이 중 하나라도 있으면 "종료 때 불리는 훅을 가진 클래스"로 본다. 주석에만 나와도 잡힌다(놓치는 것보다 낫다). */
     private static final List<Pattern> HOOK_MARKERS = List.of(

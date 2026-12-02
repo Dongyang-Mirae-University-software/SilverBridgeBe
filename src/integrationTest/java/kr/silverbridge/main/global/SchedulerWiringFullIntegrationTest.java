@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 앱 전체 컨텍스트의 스케줄러 배선(2026-12-02, 운영 설정 B-1). WebSocket 브로커 스케줄러와 예약 작업 스케줄러가 함께 뜨고,
- * AI 수신 재접속·카메라 연결 끊김 알림이 예약 작업 스케줄러(3스레드)를 쓰며, STOMP 채널 실행기는 그대로인지 본다.
+ * AI 수신 재접속·카메라 연결 끊김 알림이 AI 수신 전용 스케줄러(1스레드)를 쓰며, STOMP 채널 실행기는 그대로인지 본다.
  * ({@code @Scheduled} 처리기는 기반 클래스가 지우므로 실행 스레드는 단위 테스트 {@code SchedulingConfigTest}가 본다.)
  */
 class SchedulerWiringFullIntegrationTest extends FullContextIntegrationTest {
@@ -34,7 +34,7 @@ class SchedulerWiringFullIntegrationTest extends FullContextIntegrationTest {
         assertThat(scheduler.threadNamePrefix()).isEqualTo("scheduling-");
         assertThat(scheduler.getPhase()).isEqualTo(ShutdownPhases.SCHEDULED_TASKS);
         assertThat(context.getBeanNamesForType(TaskScheduler.class))
-                .contains(SchedulingConfig.TASK_SCHEDULER, "messageBrokerTaskScheduler");
+                .contains(SchedulingConfig.TASK_SCHEDULER, "aiStreamTaskScheduler", "messageBrokerTaskScheduler");
     }
 
     @Test
@@ -48,9 +48,10 @@ class SchedulerWiringFullIntegrationTest extends FullContextIntegrationTest {
     }
 
     @Test
-    @DisplayName("AI 수신 재접속과 카메라 연결 끊김 알림은 예약 작업 스케줄러를 쓴다")
+    @DisplayName("AI 수신 재접속과 카메라 연결 끊김 알림은 AI 수신 전용 스케줄러를 쓴다(예약 작업 풀과 경쟁하지 않는다, #532 점검 M-1)")
     void 주입처() {
-        Object scheduler = context.getBean(SchedulingConfig.TASK_SCHEDULER);
+        Object scheduler = context.getBean("aiStreamTaskScheduler");
+        assertThat(scheduler).isNotSameAs(context.getBean(SchedulingConfig.TASK_SCHEDULER));
 
         // 수신기는 TextWebSocketHandler 를 상속해 이 클래스패스에서 타입으로 참조할 수 없다 - 빈 이름으로 꺼낸다
         assertThat(ReflectionTestUtils.getField(context.getBean("aiLiveStreamSubscriber"), "taskScheduler"))
