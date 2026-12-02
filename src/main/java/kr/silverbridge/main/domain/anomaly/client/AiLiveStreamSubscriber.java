@@ -118,6 +118,8 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
     /** AI에 세션 목록을 요청하는 페이로드(고정 문자열 — 변수 삽입 없음). */
     private static final String LIST_ACTION = "{\"action\":\"list\"}";
     private static final int MAX_TEXT_MESSAGE_BYTES = 1024 * 1024;
+    /** AI WS 블로킹 전송 제한(ms). Tomcat 은 Long 만 읽는다 - 타입을 바꾸지 말 것({@link #clientUserProperties()}). */
+    static final long SEND_TIMEOUT_MILLIS = 5_000L;
 
     /**
      * 멈출 때 처리 중이던 프레임을 기다리는 상한(초). 프레임 1건은 그 안의 위험 종류 수만큼 (Redis 1회 + 트랜잭션 1개)이고
@@ -354,9 +356,7 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
 
         log.info("[ANOMALY] AI WS 접속 시도: url={}", properties.getWsUrl());
         StandardWebSocketClient client = new StandardWebSocketClient(webSocketContainer());
-        // 접속·핸드셰이크 제한 시간. Tomcat 컨테이너는 이 속성이 없어도 기본 5초라 이미 한정돼 있지만(L-15), 값을 코드에 드러내
-        // 둔다. 다른 구현 컨테이너에서는 무시되며, 연결 이후 수신은 이 값과 무관하다(핑·세션 유휴는 별도).
-        client.setUserProperties(Map.of("org.apache.tomcat.websocket.IO_TIMEOUT_MS", "5000"));
+        client.setUserProperties(clientUserProperties());
         client.execute(this, headers, URI.create(properties.getWsUrl()))
                 .whenComplete((connected, error) -> {
                     if (error != null) {
@@ -615,6 +615,22 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
 
         log.info("[ANOMALY] AI WS 재접속 예약: {}초 후 (시도 {}회차)", delay, reconnectAttempts);
         taskScheduler.schedule(this::connect, Instant.now().plus(Duration.ofSeconds(delay)));
+    }
+
+    /**
+     * AI WS 클라이언트 설정(Tomcat). 접속 설정의 값은 세션으로 복사된다(Tomcat {@code WsSession}).
+     * <ul>
+     *   <li>접속·핸드셰이크 제한 5초({@code IO_TIMEOUT_MS}, <b>String</b>으로 읽는다). Tomcat 기본도 5초지만 값을 코드에 드러내 둔다(L-15).</li>
+     *   <li>블로킹 전송 제한 {@value #SEND_TIMEOUT_MILLIS}ms({@code BLOCKING_SEND_TIMEOUT}, <b>Long</b>일 때만 읽고 그 밖의 타입은 조용히
+     *       기본 20초로 간다). 재동기화 {@code list}·구독 전송이 막히면 AI 수신 전용 스레드를 그만큼 잡아 재접속·끊김 유예가 밀린다
+     *       (2026-12-02 #534 점검 L-1). 보내는 것은 수십 바이트 명령뿐이라 5초면 정상 연결에서는 넘지 않는다.</li>
+     * </ul>
+     * 다른 구현 컨테이너에서는 무시된다. 연결 이후 수신은 이 값들과 무관하다(핑·세션 유휴는 별도).
+     */
+    static Map<String, Object> clientUserProperties() {
+        return Map.of(
+                "org.apache.tomcat.websocket.IO_TIMEOUT_MS", "5000",
+                "org.apache.tomcat.websocket.BLOCKING_SEND_TIMEOUT", SEND_TIMEOUT_MILLIS);
     }
 
     private boolean send(String payload) {

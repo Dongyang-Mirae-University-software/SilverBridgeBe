@@ -42,3 +42,10 @@
 | 🟢 | L-2 | 가드가 정규 이름 `@org.springframework.scheduling.annotation.Scheduled(`를 세지 않는다 | 수용(프로젝트에 그런 표기 없음). 고친다면 정규식에 `(?:org\.springframework\.scheduling\.annotation\.)?` |
 
 수정 커밋 초안: 없음(🟢만, 수용).
+
+## 조치 (2026-12-02, 사용자 "전부 반영")
+
+| ID | 조치 |
+|---|---|
+| L-1 | AI WS 클라이언트에 블로킹 전송 제한 5초(`org.apache.tomcat.websocket.BLOCKING_SEND_TIMEOUT`, **Long**)를 넣었다. 재동기화·구독 전송이 막혀도 전용 스레드를 최대 5초만 잡는다(전 20초). Tomcat은 이 값을 Long일 때만 읽고, 다른 타입이면 조용히 기본 20초로 간다(`WsRemoteEndpointImplBase.getBlockingSendTimeout`). 접속 설정의 값은 세션으로 복사된다(`WsSession`). 타입은 `AiLiveStreamClientPropertiesTest`가 고정한다 |
+| L-2 | 가드 정규식이 정규 이름 `@org.springframework.scheduling.annotation.Scheduled(`도 센다. 패턴 단위 테스트(짧은 이름·정규 이름·주석)를 추가했다 |
