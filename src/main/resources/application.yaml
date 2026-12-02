@@ -96,12 +96,14 @@ spring:
         # 탈퇴 삭제 재시도 매시 35분. 말벗 둘은 AI 호출이 있어 첫 실패에서 그 주기를 멈추고 스위치가 꺼지면 돌지 않는다 - 3 유지.
         # + 말벗 대화 내용 30일 정리 매일 04:55(2026-11-11, DB만 쓰는 일일 정리 - 04:50·05:00과 5분씩 비껴 둠) = 15종(2026-11-21 현행).
         # 스케줄러를 추가하면 이 값을 다시 볼 것.
+        # 2026-12-02(M-10): Boot 자동 설정은 WebSocket 브로커 스케줄러 때문에 물러나 이 값이 적용되지 않았다 -
+        # 이제 SchedulingConfig가 이 값으로 전용 스케줄러(스레드명 scheduling-)를 만들어 @Scheduled·AI 재접속에 붙인다.
         size: 3
 
   lifecycle:
     # 우아한 종료 단계 대기(기본 30초 → 15초, 2026-11-21 최종 점검 M-1). 단계마다 따로 걸린다.
     # 컨테이너 grace 100초(docker-compose stop_grace_period) > 기다릴 수 있는 시간의 합 91초(2026-11-22 최종 점검 I-1·S-1):
-    #   단계 대기 15초 × 2(웹 우아한 종료 단계 + 0단계의 진행 중 예약 작업) + Tomcat 정지 7초
+    #   단계 대기 15초 × 2(웹 우아한 종료 단계 - 진행 중 예약 작업 대기가 겹친다(2026-12-02 M-10) + 0단계의 WebSocket 실행기) + Tomcat 정지 7초
     #   + AI 화재 수신 중단 3초(AiLiveStreamSubscriber, 처리 중이던 프레임) + 알림 풀 비우기 25초(UrgentNotificationDrainLifecycle) + 풀 잔여 대기 합 11초(AsyncConfig)
     #   + 수동 풀 대기 합 15초(Solapi·Email·AccessLog의 @PreDestroy 각 5초).
     # 예전 식 "단계 15 + 풀 20 + 여유"는 틀렸다 - Spring 7은 waitForTasksToCompleteOnShutdown=true인 풀을 빈 파괴 때

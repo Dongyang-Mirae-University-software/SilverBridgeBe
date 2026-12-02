@@ -11,9 +11,11 @@ import kr.silverbridge.main.domain.notification.dispatch.NotificationDispatcher;
 import kr.silverbridge.main.domain.notification.dispatch.NotificationType;
 import kr.silverbridge.main.domain.notification.entity.NotificationLogResult;
 import kr.silverbridge.main.domain.user.repository.UserRepository;
+import kr.silverbridge.main.global.config.SchedulingConfig;
 import kr.silverbridge.main.global.enums.Status;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
@@ -67,7 +69,7 @@ public class CameraLinkLostNotifier {
     private final Map<String, ScheduledFuture<?>> pending = new ConcurrentHashMap<>();
 
     public CameraLinkLostNotifier(AnomalyProperties properties,
-                                  TaskScheduler taskScheduler,
+                                  @Qualifier(SchedulingConfig.TASK_SCHEDULER) TaskScheduler taskScheduler,
                                   @Qualifier("notificationExecutor") Executor executor,
                                   CameraService cameraService,
                                   ConnectionService connectionService,
@@ -92,9 +94,14 @@ public class CameraLinkLostNotifier {
             return;
         }
         Duration grace = Duration.ofSeconds(Math.max(0, properties.getLinkLostNotify().getGraceSeconds()));
-        for (String sessionId : sessionIds) {
-            pending.computeIfAbsent(sessionId, id ->
-                    taskScheduler.schedule(() -> notifyIfStillLost(id), Instant.now().plus(grace)));
+        try {
+            for (String sessionId : sessionIds) {
+                pending.computeIfAbsent(sessionId, id ->
+                        taskScheduler.schedule(() -> notifyIfStillLost(id), Instant.now().plus(grace)));
+            }
+        } catch (TaskRejectedException e) {
+            // 종료 중 - 스케줄러가 새 예약을 받지 않는다(유예 중이던 안내도 종료 신호 때 취소된다, M-10·S-2)
+            log.info("[CAMERA-LINK-LOST] 안내 예약 생략 - 종료 중");
         }
     }
 

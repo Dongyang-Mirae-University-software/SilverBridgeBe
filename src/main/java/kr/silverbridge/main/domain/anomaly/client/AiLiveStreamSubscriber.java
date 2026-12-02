@@ -13,10 +13,13 @@ import kr.silverbridge.main.domain.anomaly.service.CameraLinkLostNotifier;
 import kr.silverbridge.main.domain.anomaly.service.LiveAnalysisBroadcaster;
 import kr.silverbridge.main.domain.camera.event.CameraRegisteredEvent;
 import kr.silverbridge.main.domain.camera.service.CameraService;
+import kr.silverbridge.main.global.config.SchedulingConfig;
 import kr.silverbridge.main.global.config.ShutdownPhases;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.TaskScheduler;
@@ -82,7 +85,6 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class AiLiveStreamSubscriber extends TextWebSocketHandler implements SmartLifecycle {
 
     private final AnomalyProperties properties;
@@ -90,9 +92,32 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
     private final AnomalyDetectionService detectionService;
     private final CameraService cameraService;
     private final ObjectMapper objectMapper;
-    private final TaskScheduler taskScheduler;
+    /**
+     * 예약 작업 스케줄러. {@code ObjectProvider}로만 받는다(2026-12-02 M-10) - 스케줄러는 웹 우아한 종료 단계에서 멈추는
+     * Lifecycle 빈이라 직접 주입하면 Spring이 그 단계에서 이 수신기를 먼저 멈춘다(수신 중단이 웹 종료 앞으로 당겨진다).
+     * {@code ObjectProvider} 조회는 의존 관계를 등록하지 않는다({@code ShutdownOrderTest}).
+     */
+    private final ObjectProvider<TaskScheduler> taskScheduler;
     private final LiveAnalysisBroadcaster liveAnalysisBroadcaster;
     private final CameraLinkLostNotifier linkLostNotifier;
+
+    public AiLiveStreamSubscriber(AnomalyProperties properties,
+                                  AnomalySignalParser signalParser,
+                                  AnomalyDetectionService detectionService,
+                                  CameraService cameraService,
+                                  ObjectMapper objectMapper,
+                                  @Qualifier(SchedulingConfig.TASK_SCHEDULER) ObjectProvider<TaskScheduler> taskScheduler,
+                                  LiveAnalysisBroadcaster liveAnalysisBroadcaster,
+                                  CameraLinkLostNotifier linkLostNotifier) {
+        this.properties = properties;
+        this.signalParser = signalParser;
+        this.detectionService = detectionService;
+        this.cameraService = cameraService;
+        this.objectMapper = objectMapper;
+        this.taskScheduler = taskScheduler;
+        this.liveAnalysisBroadcaster = liveAnalysisBroadcaster;
+        this.linkLostNotifier = linkLostNotifier;
+    }
 
     /** AI에 세션 목록을 요청하는 페이로드(고정 문자열 — 변수 삽입 없음). */
     private static final String LIST_ACTION = "{\"action\":\"list\"}";
@@ -209,7 +234,7 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
             return;
         }
         Duration period = Duration.ofSeconds(seconds);
-        resyncTask = taskScheduler.scheduleWithFixedDelay(this::resync, Instant.now().plus(period), period);
+        resyncTask = taskScheduler.getObject().scheduleWithFixedDelay(this::resync, Instant.now().plus(period), period);
     }
 
     void resync() {
@@ -593,7 +618,12 @@ public class AiLiveStreamSubscriber extends TextWebSocketHandler implements Smar
         reconnectAttempts++;
 
         log.info("[ANOMALY] AI WS 재접속 예약: {}초 후 (시도 {}회차)", delay, reconnectAttempts);
-        taskScheduler.schedule(this::connect, Instant.now().plus(Duration.ofSeconds(delay)));
+        try {
+            taskScheduler.getObject().schedule(this::connect, Instant.now().plus(Duration.ofSeconds(delay)));
+        } catch (TaskRejectedException e) {
+            // 종료 첫 신호(ContextClosedEvent) 뒤 수신 중단 전 사이에 끊긴 경우 - 스케줄러가 이미 새 예약을 받지 않는다
+            log.info("[ANOMALY] AI WS 재접속 예약 생략 - 종료 중");
+        }
     }
 
     private boolean send(String payload) {
