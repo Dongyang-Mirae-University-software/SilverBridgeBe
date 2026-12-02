@@ -4,6 +4,10 @@
 
 ---
 
+### [2026-12-02] AI 수신 블로킹 전송 제한 5초·가드 정규 이름 (BE #535) - #534 점검 L-1·L-2 조치
+- AI WS 클라이언트에 `BLOCKING_SEND_TIMEOUT` 5000L. Tomcat은 Long일 때만 읽고 다른 타입은 조용히 기본 20초 - 타입 고정 테스트. 재동기화·구독 전송이 막혀도 전용 스레드를 최대 5초만 잡는다. `TaskSchedulerWiringGuardTest`가 정규 이름 `@Scheduled`도 센다
+- 검증: `./gradlew build`, vkcs CD(통합 테스트 포함)·gosky dev `77c8ee1d` - healthy·ERROR 0·AI 수신 연결·전송 실패 0, 스레드 `ai-stream` 1·`scheduling` 3. 상세 `docs/(2026-12-02) audit-ai-stream-scheduler.md` "조치" 절
+
 ### [2026-12-02] AI 의료 챗 뇌졸중 빼기 규칙 걷어내고 보강 - AI #379 gosky 반영 (#375 점검 후속)
 - 사용자 결정 "빼기 규칙 걷어내고 보강": 매체·지난 일·만성 "다녀" 문장 전체 빼기 제거(TV·뉴스·지난 일 이야기의 119는 수용 과잉), 응급을 지우는 문맥은 신호 주변 창에서만·키워드/실패 패턴/stroke_signals 세 층 같은 기준. 어순·앞뒤 문장 시작 낱말·구어 꼴·왼발/왼다리·얼굴 감각·균형 상실, R-6 "갑자기·방금" 우선, R-7 오늘 안 때 낱말, 진료과(양쪽 다리 부음 내과·뒷목 정형외과). 점검 문장 100 놓침 0, 변이 48/48, 재생 응급·과다 복용 차이 0, 숨긴 세트(하위 에이전트 97문장) 응급 18→28/42·진료과 6→13/13(H041은 숨긴 세트를 보고 B안으로 고침), pytest 6232 passed(+ pgrep 1). 롤백 `sb-ai-rollback:20261202-stroke-palsy-3`. 남은 놓침 14 후속. 상세 `docs/(2026-12-02) fix-ai-medical-chat-stroke-exclusion.md`
 
