@@ -50,8 +50,8 @@ public class AiChatClient {
     private final ObjectMapper objectMapper;
     /**
      * 호출 마감(연결 끊기) 전용 스레드(2026-10-22, 약 봉투 OCR 점검 L-4와 같은 조치). 공용 스케줄러 풀(3)을 쓰면 복약 Planner 등이
-     * 밀릴 때 마감이 늦어져 챗 요청 스레드를 130초 넘게 붙든다. 빈으로 등록하지 않는다 - {@code TaskScheduler} 빈이 하나 더 생기면
-     * Boot 기본 스케줄러 자동 설정이 물러나 {@code @Scheduled} 전체가 이 풀로 옮겨 간다. 마감 작업은 {@code disconnect()} 한 번이라
+     * 밀릴 때 마감이 늦어져 챗 요청 스레드를 130초 넘게 붙든다. 빈으로 등록하지 않는다 -
+     * 실행기·스케줄러 빈은 Boot가 타입으로 골라 쓰는 곳(STOMP 채널 실행기 등)에 끌려갈 수 있다(2026-12-02, {@code ScheduledTasksScheduler} 참고). 마감 작업은 {@code disconnect()} 한 번이라
      * 동시 호출(전송 10 + 기록 조회·탈퇴 삭제)에도 2스레드면 충분하다.
      */
     private final ScheduledExecutorService deadlineExecutor;

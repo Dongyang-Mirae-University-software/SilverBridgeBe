@@ -81,8 +81,8 @@ public class AiCompanionClient {
     private final CompanionProperties properties;
     private final ObjectMapper objectMapper;
     /**
-     * 호출 마감 전용 스레드. 빈으로 등록하지 않는다 - {@code TaskScheduler} 빈이 하나 더 생기면 {@code @Scheduled} 전체가
-     * 이 풀로 옮겨 간다(OCR 클라이언트와 같은 이유). 동시 호출이 최대 8건이라 2스레드면 충분하다.
+     * 호출 마감 전용 스레드. 빈으로 등록하지 않는다 -
+     * 실행기·스케줄러 빈은 Boot가 타입으로 골라 쓰는 곳(STOMP 채널 실행기 등)에 끌려갈 수 있다(2026-12-02, {@code ScheduledTasksScheduler} 참고). 동시 호출이 최대 8건이라 2스레드면 충분하다.
      */
     private final ScheduledExecutorService deadlineExecutor;
 

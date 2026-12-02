@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * 모두 "확인 불가"로 묶는다 - 우리 쪽 경로 문제와 AI 장애를 구분할 수 없어 "중단"으로 단정하지 않는다.</p>
  *
  * <p>AI HTTP 클라이언트 공통 규칙: 키는 {@code X-API-Key} 헤더만, 리다이렉트 미추종, 호출 <b>전체</b> 제한(연결 3초·전체 5초),
- * 마감은 전용 데몬 스레드에서 연결을 끊는다(빈으로 등록하지 않는다 - {@code TaskScheduler} 빈이 늘면 {@code @Scheduled}가 옮겨 간다).
+ * 마감은 전용 데몬 스레드에서 연결을 끊는다(빈으로 등록하지 않는다 - Boot가 타입으로 골라 쓰는 곳에 끌려갈 수 있다 - 2026-12-02, {@code ScheduledTasksScheduler} 참고).
  * 로그에는 결과 코드·상태 코드·예외 클래스명만 남기고, 결과가 바뀔 때만 WARN/INFO를 남긴다(장애 중 폴링마다 반복하지 않음).</p>
  */
 @Slf4j

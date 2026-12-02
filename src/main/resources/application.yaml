@@ -97,7 +97,8 @@ spring:
         # + 말벗 대화 내용 30일 정리 매일 04:55(2026-11-11, DB만 쓰는 일일 정리 - 04:50·05:00과 5분씩 비껴 둠) = 15종(2026-11-21 현행).
         # 스케줄러를 추가하면 이 값을 다시 볼 것.
         # 2026-12-02: 이 값은 SchedulingConfig 의 taskScheduler 빈(ScheduledTasksScheduler)이 Boot 빌더로 읽는다 - 그 전에는
-        # WebSocket 브로커 스케줄러가 유일한 TaskScheduler 빈이라 Boot 기본 스케줄러가 안 만들어져 적용되지 않았다. AI 수신 재접속도 이 풀.
+        # WebSocket 브로커 스케줄러가 유일한 TaskScheduler 빈이라 Boot 기본 스케줄러가 안 만들어져 적용되지 않았다(실효 CPU 수).
+        # AI 수신 재접속·재동기화·카메라 끊김 유예는 이 풀이 아니라 AiStreamTaskScheduler(1스레드). 예약 작업 수는 TaskSchedulerWiringGuardTest 가 고정.
         size: 3
 
   lifecycle:

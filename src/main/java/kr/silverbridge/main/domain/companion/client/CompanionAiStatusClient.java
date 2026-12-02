@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>대화용 {@link AiCompanionClient}를 쓰지 않는다 - 그쪽은 실패마다 예외·WARN을 내고 제한이 90초라 대시보드 확인과 맞지 않는다.
  * 규칙은 챗봇 확인({@code AiServerHealthClient})과 같다: 키는 {@code X-API-Key} 헤더만, 리다이렉트 미추종,
- * 연결 3초·전체 5초, 마감은 전용 데몬 스레드(빈으로 등록하지 않는다 - {@code TaskScheduler} 빈이 늘면 {@code @Scheduled}가 옮겨 간다),
+ * 연결 3초·전체 5초, 마감은 전용 데몬 스레드(빈으로 등록하지 않는다 - Boot가 타입으로 골라 쓰는 곳에 끌려갈 수 있다 - 2026-12-02, {@code ScheduledTasksScheduler} 참고),
  * 동시 요청은 진행 중인 확인 하나를 공유, 로그는 결과 코드만·결과가 바뀔 때만 WARN/INFO. 키·주소·본문은 로그에 남기지 않는다.</p>
  *
  * <p>스위치({@code companion.enabled})는 이 클래스가 보지 않는다 - 꺼짐(DISABLED) 판정은 부르는 쪽이 한다.</p>

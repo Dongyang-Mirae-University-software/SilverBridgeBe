@@ -46,7 +46,7 @@ public class AiGameClient {
     private final ObjectMapper objectMapper;
     /**
      * 호출 마감(연결 끊기) 전용 스레드 - 영상 중계와 같은 이유로 공용 스케줄러 풀을 쓰지 않는다. 빈으로 등록하지 않는다
-     * ({@code TaskScheduler} 빈이 늘면 Boot 기본 스케줄러 자동 설정이 물러난다).
+     * (Boot가 타입으로 골라 쓰는 곳에 끌려갈 수 있다 - 2026-12-02, {@code ScheduledTasksScheduler} 참고).
      */
     private final ScheduledExecutorService deadlineExecutor;
 
