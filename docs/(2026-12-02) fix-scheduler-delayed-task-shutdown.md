@@ -37,7 +37,8 @@
 
 ## 배포
 
-(PR 머지 뒤 기록)
+- PR #536 머지 `aeee1153`. vkcs: CD success(배포 전 통합 테스트 포함), 컨테이너 재기동·ERROR 0·AI WS 연결.
+- gosky dev(`dmu-dev-api`만, prod 무변경): **2026-12-02 13:16 KST** 재빌드(13:16:02~13:16:24), healthy·기동 9초·ERROR 0·AI WS 연결, 스레드 `scheduling` 3·`ai-stream` 1. dangling 이미지 정리 0B, 디스크 83%(전후 같음).
 
 ## 정책 파일에 반영할 문안 (상위 세션 몫)
 
