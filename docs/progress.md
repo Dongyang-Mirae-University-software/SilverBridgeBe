@@ -4,6 +4,12 @@
 
 ---
 
+### [2026-12-02] 예약 작업 전용 스케줄러 - 스케줄러 풀 3 설정 실제 적용 (BE #532, 운영 설정 B-1 열린 항목 해소)
+- WebSocket 브로커 스케줄러가 유일한 `TaskScheduler` 빈이라 Boot 기본 스케줄러가 안 만들어져 `pool.size: 3`이 적용되지 않던 문제(11-22 발견). `SchedulingConfig`의 `taskScheduler`(Boot 빌더, 3스레드 `scheduling-`)에서 `@Scheduled`·AI 수신 재접속·카메라 끊김 유예가 돈다(재접속 이전은 사용자 결정)
+- 통합 테스트에서 발견: `ThreadPoolTaskScheduler`를 그대로 빈으로 두면 유일한 `AsyncTaskExecutor`가 되어 Boot가 STOMP 수신·송신 실행기로 쓰고 단계를 0으로 덮었다 → `TaskScheduler`만 구현하는 감싼 빈 + 회귀 테스트
+- 종료 단계 `SCHEDULED_TASKS`(수신 중단 → 예약 작업 → 알림 비우기), 실행 중 작업 대기 5초(사용자 결정, 예산 91→96초 < 100초). 점검 S-2는 남음
+- 검증: `./gradlew build`, vkcs 통합 테스트 통과, vkcs(CD)·gosky dev 반영 `37baeba0` - healthy·ERROR 0·AI 수신 연결, 프로세스 스레드 `scheduling` 3·`MessageBroker` 2. 상세 `docs/(2026-12-02) fix-scheduler-pool.md`
+
 ### [2026-12-02] 전체 점검 D(11-28) M-1·M-2·M-3 - AI 말벗 부정 기분 턴 대답 손질 버그 수정 (AI #377 `c611a48`, gosky 반영 09:50)
 - M-3: 기본 켠 세 문장 줄이기가 가운데 문장(통증·힘든 이야기)을 버리던 것을 부정 기분(슬픔·화남·우울) 턴에서 끔. M-2: 시제 고쳐 쓰기가 부정 기분 턴의 틀린 공감을 "그러시군요."로 바꾸던 것을 멈추고 질문 어미만 고침(공감이 틀리면 원문). 함수 재현 각 6건, 모델·프롬프트·스위치 무변경, 측정 없음. 신규 테스트 84·변이 3종 잡힘·전체 pytest 6137 passed(+`test_clip_encoder` pgrep 기존 1). 롤백 태그 `sb-ai-rollback:20261202-companion-mood`, BE 재연결 확인. M-1은 v8 해시 변경 사유·"holdout-A로 튜닝"을 기록만. BE 코드 변경 없음. 상세 `docs/(2026-12-02) fix-ai-companion-reply-negative-mood.md`
 
